@@ -24,7 +24,38 @@ A crystal ball suspended in a brass instrument turns the workbench into a piece 
 
 [[Branding/orbital-foundry.png|Open the transparent original]]
 
-## Generation prompts
+## Spellwriter refinements
+
+![[Branding/spellwriter-preview.png]]
+
+Each option appears at 190 px, in a 26 px app header, and on a simulated taskbar at 24 px. The original artwork remains available above.
+
+| Mark | What survives at small sizes |
+| --- | --- |
+| [[Branding/spellwriter-joinery.png\|01 Joinery]] | The warm wood and little vise preserve the character of the original. |
+| [[Branding/spellwriter-fold.png\|02 Fold]] | The book becomes the work surface. This is the simplest silhouette. |
+| [[Branding/spellwriter-circuit.png\|03 Circuit]] | The two traces connect the spellbook to the spark. |
+| [[Branding/spellwriter-macchiato.svg\|04 Macchiato]] | The split pages stand apart from the bench, and mint traces frame a single gold spark. |
+
+**Recommended for the desktop** — Macchiato. The SVG uses a 48-unit grid so the circuit traces are one pixel wide at 24 px. The palette uses the existing theme's lavender, rosewater, teal and yellow. The desktop still uses the original stacked mark.
+
+### Spellwriter generation prompts
+
+The first three studies used the built-in image generator with [[Branding/spellwriter.png|the original Spellwriter]] as reference. Macchiato was drawn directly in SVG.
+
+> [!example]- Shared brief
+> Use case: logo-brand. Redesign the attached Spellwriter concept as a restrained, iconic brand mark for Workbench, an elegant desktop developer tool. Image 1 is the previous ornate illustration. Keep its three essential motifs: a solid recognizable carpenter's bench with splayed legs, an open spellbook on it, and ONE small four-point spark rising above its center. Replace all ornamental rendering with very simple beautiful flat vector geometry for a 24 pixel app logo. No text or letters, no tile or background, no surrounding badge. One isolated, compact, centered mark on a truly transparent square canvas filling about 90% of the frame. Use simplified solid shapes, no woodgrain, no gradients, no 3D lighting, no glow, no shadows, no surface detail, no bolts or lines on pages, no cascading sparkles. Clear silhouette against dark navy.
+
+> [!example]- Joinery
+> Keep some of the original personality in a warm, modern graphic mark. Very slightly turned view of the workbench with two subtly contrasting flat planes, a broad caramel orange top, muted terracotta trestle legs, wide gap between. Keep a SINGLE tiny simplified dark aubergine rectangular front vise with a small gold handle as its only detail. An ivory open book with a golden star above it. One wafer-thin strip of mint inlaid at the worktop edge for a sci fi note. Bold, carefully reduced, editorial illustration in five inks like an expertly screenprinted pictogram. No outlines or circuitry.
+
+> [!example]- Fold
+> Front-on and perfectly symmetrical, beautifully minimal and distinctive. ONLY TWO FLAT INKS. Soft luminous light lilac #c6a0f6 and pale amber #eed49f. The large open book is also the work surface of the trestle bench. A spare, strong symbol constructed from two mirrored gently curved page shapes over a thick horizontal bar with two solid short splayed legs below, a large clean negative space under the bar. One small solid amber four-point star with concave sides hovers above the book's crease. Emphasize the negative space. Integrate book and bench as one elegant pictogram. No outlines, no vise, no other items, no circuitry. The warmth and restraint of an independent publishing house with precise futuristic geometry.
+
+> [!example]- Circuit
+> Completely flat, crisp front elevation. A beautifully reduced strong simple symbol with a distinct retro-future electronics influence. Three inks only: warm pale cream book, desaturated teal bench and yellow gold star. Two thick angular trestle legs and a single thick straight teal bar form the bench. A bold cream two-page book with only the central cutout rests just above. The single central solid 4-point gold spark has two short teal circuit traces, one each side with just ONE chunky dot at each end, emerging symmetrically like two shoots from the book. Design all details to survive at tiny sizes. No vise. Strong sculpted negative spaces, clean strokes and gently rounded corners.
+
+## Generation prompts for the first round
 
 The built-in image generator produced the three transparent PNGs. Each prompt combined the shared brief with one direction.
 

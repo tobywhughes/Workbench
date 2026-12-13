@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <title>Spellwriter</title>
+  <path fill="#eed49f" d="M23.2 2.5q.8-2 1.6 0C26.3 7 27 7.7 31.5 9.2q2 .8 0 1.6C27 12.3 26.3 13 24.8 17.5q-.8 2-1.6 0C21.7 13 21 12.3 16.5 10.8q-2-.8 0-1.6C21 7.7 21.7 7 23.2 2.5Z"/>
+  <g fill="#8bd5ca">
+    <circle cx="9" cy="8" r="2.5"/>
+    <circle cx="39" cy="8" r="2.5"/>
+    <path fill="none" stroke="#8bd5ca" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+      d="M9 8v3l2 2h4l5.5 5.5M39 8v3l-2 2h-4l-5.5 5.5"/>
+  </g>
+  <path fill="#f4dbd6" d="M6 27l3.6-7.3Q10 19 11 19h3q6 0 9 4v6q-3-2-9-2Zm36 0-3.6-7.3Q38 19 37 19h-3q-6 0-9 4v6q3-2 9-2Z"/>
+  <path fill="#c6a0f6" d="M4 30h11q5 0 9 3 4-3 9-3h11q2 0 2 2v2q0 1-1 1h-5l3.6 9.6q.5 1.4-1 1.4H38q-1 0-1.4-1L33 35H15l-3.6 10q-.4 1-1.4 1H5.4q-1.5 0-1-1.4L8 35H3q-1 0-1-1v-2q0-2 2-2Z"/>
+</svg>
