@@ -3,6 +3,7 @@ import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { RefreshCw, X } from 'lucide-react'
 import '@xterm/xterm/css/xterm.css'
+import palette from '../eventide-flat.json'
 
 const api = window.workbench
 export function Console({ item, visible, close }: { item?: Item; visible: boolean; close(): void }) {
@@ -17,9 +18,12 @@ export function Console({ item, visible, close }: { item?: Item; visible: boolea
     const term = new Terminal({
       cursorBlink: true, fontFamily: 'Cascadia Mono, Consolas, monospace', fontSize: 14,
       theme: {
-        background: '#181926', foreground: '#cad3f5', cursor: '#c6a0f6',
-        selectionBackground: '#494d64', red: '#ed8796', green: '#a6da95', blue: '#8aadf4',
-        yellow: '#eed49f', cyan: '#91d7e3', magenta: '#c6a0f6'
+        background: palette.crust, foreground: palette.text,
+        cursor: palette.accent, cursorAccent: palette.ink, selectionBackground: palette.edge,
+        black: palette.mantle, red: palette.error, green: palette.secondary, yellow: palette.detail,
+        blue: '#a5b9ff', magenta: palette.lavender, cyan: '#91d7e3', white: palette.text,
+        brightBlack: palette.muted, brightRed: '#ffb0bc', brightGreen: '#aff0d6', brightYellow: palette.warning,
+        brightBlue: '#c4d1ff', brightMagenta: '#e6cbff', brightCyan: '#b0eef7', brightWhite: palette.paper
       }
     })
     const fit = new FitAddon()

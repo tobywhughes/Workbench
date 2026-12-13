@@ -1,6 +1,6 @@
 # Catppuccin Workbench
 
-These palette studies take their colors from the [[Workbench icon studies|Twilight logo]]. The desktop still uses Catppuccin Macchiato.
+The desktop uses **Eventide Flat**, inspired by the [[Workbench icon studies|Twilight logo]]. The window frame, workspace and terminal share [one palette](../../workbench/eventide-flat.json). Apricot marks primary actions, orchid marks the active tab and mint highlights repository matches.
 
 [Open the theme gallery](Themes/index.html) in a browser. Switch palettes with the arrow keys, press **C** to see the earlier version, or drag the divider in **Split view**. The left side shows the earlier palette. Choose **Originals** to compare the first round with Macchiato.
 

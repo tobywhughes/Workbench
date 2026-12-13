@@ -34,7 +34,7 @@ Replace the IDs with the JSON values from the earlier commands. Use `list`, `sho
 
 | Directory | Contents |
 | --- | --- |
-| [workbench](workbench/) | Electron, React, Catppuccin Macchiato and xterm.js |
+| [workbench](workbench/) | Electron, React, the Eventide Flat theme and xterm.js |
 | [workbench-durable](workbench-durable/) | Static [pi durable](https://www.npmjs.com/package/@earendil-works/pi-durable) flow for repository selection |
 | [workbench-cli](workbench-cli/) | JSON CLI and local SQLite store |
 | [workbench-skills](workbench-skills/) | Installable agent skills |

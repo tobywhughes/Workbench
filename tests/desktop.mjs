@@ -6,6 +6,7 @@ import { rm } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { fixture } from './fixture.mjs'
 import herdr from '../workbench-cli/herdr.cjs'
+import palette from '../workbench/eventide-flat.json' with { type: 'json' }
 
 const { env, dir, repo, wb } = fixture()
 const screenshots = process.env.WORKBENCH_SCREENSHOTS
@@ -25,6 +26,8 @@ try {
   const snap = name => screenshots && page.screenshot({ path: join(screenshots, name + '.png') })
   const button = name => page.getByRole('button', { name, exact: true })
   await button('2 repositories').waitFor()
+  const workspace = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--base').trim())
+  assert.equal(workspace, palette.base)
   await snap('home')
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(850, 600))
   await page.waitForFunction(() => innerWidth <= 850)
@@ -71,6 +74,9 @@ try {
   await page.getByRole('searchbox').fill('refunds')
   await page.getByRole('dialog').getByText(item.title).click()
   await button('Open terminal').waitFor()
+  await button('Settings').click()
+  await page.getByRole('dialog').getByText('Eventide Flat', { exact: true }).waitFor()
+  await snap('settings')
   assert.deepEqual(errors, [])
 } catch (error) {
   const page = app?.windows()[0]

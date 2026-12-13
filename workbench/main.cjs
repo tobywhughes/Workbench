@@ -4,6 +4,7 @@ const { execFile, fork } = require('node:child_process')
 const { promisify } = require('node:util')
 const { homedir } = require('node:os')
 const herdrPath = require('../workbench-cli/herdr.cjs')
+const palette = require('./eventide-flat.json')
 
 const node = process.env.npm_node_execpath || 'node'
 const cli = join(__dirname, '..', 'workbench-cli', 'bin.mjs')
@@ -97,10 +98,10 @@ function launch() {
   app.dock?.setIcon(iconPath)
   const win = new BrowserWindow({
     icon: iconPath,
-    width: 1280, height: 850, minWidth: 850, minHeight: 600, backgroundColor: '#24273a',
+    width: 1280, height: 850, minWidth: 850, minHeight: 600, backgroundColor: palette.base,
     autoHideMenuBar: true, titleBarStyle: process.platform === 'darwin' ? 'default' : 'hidden',
     titleBarOverlay: process.platform === 'darwin' ? false : {
-      color: '#1e2030', symbolColor: '#b8c0e0', height: 48
+      color: palette.mantle, symbolColor: palette.sub, height: 48
     },
     webPreferences: { preload: join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false }
   })

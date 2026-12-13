@@ -1,0 +1,22 @@
+{
+  "base": "#1c1c32",
+  "mantle": "#151425",
+  "crust": "#121220",
+  "surface": "#373148",
+  "line": "#3e354f",
+  "text": "#e4dfe6",
+  "sub": "#cfc3d5",
+  "muted": "#aca1b8",
+  "accent": "#ffa58f",
+  "secondary": "#8bd7c8",
+  "detail": "#ffb090",
+  "editor": "#2d2940",
+  "edge": "#645070",
+  "ink": "#311d2a",
+  "lavender": "#d1aef6",
+  "paper": "#f8e6d8",
+  "selection": "#3c2536",
+  "trace": "#715e86",
+  "error": "#ff91a4",
+  "warning": "#f6ce91"
+}

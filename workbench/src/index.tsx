@@ -241,7 +241,7 @@ function App() {
           <button className="primary" onClick={close}><Check/>Done</button>
         </div>
       </> : modal === 'Settings' ? <>
-        <div className="entry"><Box/><div><strong>Catppuccin Macchiato</strong><small>Workspace theme</small></div></div>
+        <div className="entry"><Box/><div><strong>Eventide Flat</strong><small>Workspace theme</small></div></div>
         <div className="entry"><SquareTerminal/><div><strong>{herdr ? 'herdr available' : 'Using the local shell'}</strong>
           <small>{herdr ? 'Opening an item terminal launches its named session.' : 'Install the herdr CLI on PATH and restart Workbench to enable persistent sessions.'}</small></div></div>
         <div className="entry"><Workflow/><div><strong>Local matching</strong><small>Pi durable uses repository names and keywords. No model key required.</small></div></div>

@@ -6,7 +6,7 @@ A work item links a goal to its Git checkouts and its herdr session. Close the d
 
 - [[Work item design]] explains what belongs to an item and how a user switches contexts.
 - [[Workbench icon studies]] compares three logo ideas in the app header and taskbar.
-- [[Catppuccin Workbench]] compares Twilight-inspired palettes and darker variations of Nightfall and Rosewood.
+- [[Catppuccin Workbench]] documents Eventide Flat and compares the earlier palette studies.
 - [[Architecture]] traces requests from the desktop to Git, herdr, and the shared store.
 - [[Repository discovery]] describes matching, review, checkpoints, and failure recovery.
 - [[Roadmap]] tracks open questions and the next experiments.
