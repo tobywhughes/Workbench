@@ -1,0 +1,109 @@
+const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron')
+const { join } = require('node:path')
+const { execFile, fork } = require('node:child_process')
+const { promisify } = require('node:util')
+const { homedir } = require('node:os')
+const herdrPath = require('../workbench-cli/herdr.cjs')
+
+const node = process.env.npm_node_execpath || 'node'
+const cli = join(__dirname, '..', 'workbench-cli', 'bin.mjs')
+const execute = promisify(execFile)
+const options = { windowsHide: true, maxBuffer: 8 * 1024 * 1024 }
+const terminals = new Map()
+
+async function wb(...args) {
+  try {
+    const { stdout } = await execute(node, [cli, ...args], options)
+    return JSON.parse(stdout)
+  } catch (error) {
+    throw Error(error.stderr?.replace(/\(node:\d+\) ExperimentalWarning:.*\n.*\n?/g, '').trim() || error.message)
+  }
+}
+
+async function hasHerdr() {
+  if (!herdrPath) return false
+  try {
+    await execute(herdrPath, ['--version'], { ...options, timeout: 3000 })
+    return true
+  } catch { return false }
+}
+
+async function snapshot() {
+  const [items, repos, herdr] = await Promise.all([wb('list'), wb('repos'), hasHerdr()])
+  return { items, repos, herdr }
+}
+
+function closeTerminal(id) {
+  const child = terminals.get(id)
+  terminals.delete(id)
+  if (child?.connected) child.disconnect()
+}
+
+async function openTerminal(event, id, repo, cols, rows) {
+  closeTerminal(id)
+  const pending = {}
+  terminals.set(id, pending)
+  const item = id ? await wb('show', id) : null
+  const tree = repo ? item?.trees.find(t => t.id === repo) : item?.trees[0]
+  if (repo && !tree) throw Error('Unknown worktree')
+  const session = item && !repo && await hasHerdr() ? item.session : ''
+  const cwd = tree?.path ?? homedir()
+  if (terminals.get(id) !== pending || event.sender.isDestroyed()) return
+  const child = fork(join(__dirname, 'terminal.cjs'), [session, String(cols), String(rows), herdrPath || ''], {
+    execPath: node, cwd, windowsHide: true
+  })
+  terminals.set(id, child)
+  const send = data => {
+    if (terminals.get(id) === child && !event.sender.isDestroyed()) event.sender.send('output', id, data)
+  }
+  child.on('message', send)
+  child.on('error', e => send({ error: e.message }))
+  child.on('exit', () => {
+    send({ exit: true })
+    if (terminals.get(id) === child) terminals.delete(id)
+  })
+  return { session, cwd }
+}
+
+ipcMain.handle('snapshot', snapshot)
+ipcMain.handle('register', async event => {
+  const { filePaths } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {
+    title: 'Register Git repository', properties: ['openDirectory']
+  })
+  if (filePaths.length) return wb('register', filePaths[0])
+})
+ipcMain.handle('create', (_, description) => wb('create', description))
+ipcMain.handle('suggest', (_, id) => wb('suggest', id))
+ipcMain.handle('attach', (_, id, ids) => wb('attach', id, ...ids))
+ipcMain.handle('archive', (_, id, archived) => wb(archived ? 'archive' : 'restore', id))
+ipcMain.handle('reveal', async (_, id, repo) => {
+  const tree = (await wb('show', id)).trees.find(t => t.id === repo)
+  if (tree) {
+    const message = await shell.openPath(tree.path)
+    if (message) throw Error(message)
+  }
+})
+ipcMain.handle('terminal', openTerminal)
+ipcMain.on('input', (_, id, data) => {
+  const child = terminals.get(id)
+  if (child?.connected) child.send(data)
+})
+ipcMain.on('close-terminal', (_, id) => closeTerminal(id))
+
+function launch() {
+  const win = new BrowserWindow({
+    width: 1280, height: 850, minWidth: 850, minHeight: 600, backgroundColor: '#24273a',
+    autoHideMenuBar: true, titleBarStyle: process.platform === 'darwin' ? 'default' : 'hidden',
+    titleBarOverlay: process.platform === 'darwin' ? false : {
+      color: '#1e2030', symbolColor: '#b8c0e0', height: 48
+    },
+    webPreferences: { preload: join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false }
+  })
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', event => event.preventDefault())
+  win.webContents.on('will-attach-webview', event => event.preventDefault())
+  win.on('closed', () => { for (const id of terminals.keys()) closeTerminal(id) })
+  win.loadFile(join(__dirname, 'dist', 'index.html'))
+}
+app.whenReady().then(launch)
+app.on('window-all-closed', () => app.quit())

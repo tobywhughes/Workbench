@@ -1,0 +1,27 @@
+{
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "name": "workbench-monorepo",
+  "engines": {
+    "node": ">=24.11"
+  },
+  "workspaces": [
+    "workbench",
+    "workbench-cli",
+    "workbench-durable"
+  ],
+  "scripts": {
+    "build": "npm run build -w workbench",
+    "start": "npm run build && npm start -w workbench",
+    "wb": "node workbench-cli/bin.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:desktop": "npm run build && node tests/desktop.mjs",
+    "check": "tsc && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "playwright-core": "^1.66.0",
+    "typescript": "^6.0.0"
+  }
+}

@@ -1,0 +1,54 @@
+# Workbench
+
+Workbench groups a description, Git worktrees and a named herdr session into a work item. The Electron app, CLI and agent skills share the same local data.
+
+## Run the desktop
+
+Use Node.js 24.11 or newer, npm and Git. Install the [herdr CLI](https://github.com/herdrdev/herdr) for persistent terminal sessions. Without it the desktop uses a local shell.
+
+```sh
+npm ci
+npm start
+```
+
+Open **Repositories** and add a trusted local Git repository with at least one commit. Describe the work and press Enter. Review the matches in **Orchestrator**, create the selected worktrees, then open **Terminal**. The first checkout is the starting directory of a new session. Use the terminal picker to switch to a local shell in another checkout.
+
+Set `WORKBENCH_HERDR` to an absolute executable path or `off` to force local shells. By default Workbench checks PATH and then an optional portable executable in `.workbench/herdr/` in this checkout. The portable copy is ignored by Git. The first Electron launch may download its runtime.
+
+## CLI
+
+Run from the root with `npm run --silent wb --` or use `node /absolute/path/to/Workbench/workbench-cli/bin.mjs` from elsewhere. The npm workspace exposes a `workbench` bin. To put it on PATH for other tools, run `npm link --workspace workbench-cli` after installation.
+
+```sh
+npm run --silent wb -- register "/path/to/checkout" "payments refunds"
+npm run --silent wb -- create "Fix duplicate refunds"
+npm run --silent wb -- suggest ITEM_ID
+npm run --silent wb -- repos
+npm run --silent wb -- attach ITEM_ID REPO_ID
+npm run --silent wb -- session ITEM_ID
+```
+
+Replace the IDs with the JSON values from the earlier commands. Use `list`, `show ITEM_ID`, `archive ITEM_ID` and `restore ITEM_ID` to manage work. Archive keeps files, Git branches and herdr sessions. The default data directory `~/.workbench` includes live checkouts. Set `WORKBENCH_HOME` to change it.
+
+## Projects
+
+| Directory | Contents |
+| --- | --- |
+| [workbench](workbench/) | Electron, React, Catppuccin Macchiato and xterm.js |
+| [workbench-durable](workbench-durable/) | Static [pi durable](https://www.npmjs.com/package/@earendil-works/pi-durable) flow for repository selection |
+| [workbench-cli](workbench-cli/) | JSON CLI and local SQLite store |
+| [workbench-skills](workbench-skills/) | Installable agent skills |
+| [workbench-vault](workbench-vault/Home.md) | Open this folder as an Obsidian vault |
+
+Repository matching runs locally without credentials. It uses names, package metadata and optional registration keywords. It never creates worktrees without a separate attach action. See [the flow design](workbench-vault/Repository%20discovery.md).
+
+## Agent skills
+
+Run `npx skills add ./workbench-skills --list` to preview. Install with `npx skills add ./workbench-skills`, or supply the absolute path to that folder from another project. The skills need access to the CLI and the same state directory as the desktop.
+
+## Verification
+
+- `npm run check` type-checks the renderer, runs the tests and builds the app.
+- `npm run test:desktop` launches Electron with temporary repositories and a local shell. Set `WORKBENCH_TEST_HERDR=1` to exercise a disposable named herdr session instead. This requires a desktop session and herdr on the machine.
+
+This is a source checkout for development. Distribution packaging and automatic cleanup of worktrees are still planned.

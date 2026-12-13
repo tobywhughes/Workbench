@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.log
+.env
+.env.*
+.workbench/
+workbench-vault/.obsidian/workspace*.json
+.DS_Store

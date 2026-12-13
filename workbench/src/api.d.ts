@@ -1,0 +1,24 @@
+declare module '*.css'
+type Repo = { id: string; name: string; path: string; hints: string }
+type Tree = Omit<Repo, 'hints'> & { branch: string }
+type Item = {
+  id: string; title: string; description: string; session: string; created: string
+  archived: boolean; trees: Tree[]; proposal: { id: string; terms: string[]; score: number }[] | null
+}
+type Snapshot = { items: Item[]; repos: Repo[]; herdr: boolean }
+type TerminalInfo = { session: string; cwd: string }
+interface Window {
+  workbench: {
+    snapshot(): Promise<Snapshot>
+    register(): Promise<Repo | undefined>
+    create(description: string): Promise<Item>
+    suggest(id: string): Promise<Item>
+    attach(id: string, ids: string[]): Promise<Item>
+    archive(id: string, archived: boolean): Promise<Item>
+    reveal(id: string, repo: string): Promise<void>
+    terminal(id: string, repo: string, cols: number, rows: number): Promise<TerminalInfo>
+    input(id: string, data: string | { cols: number; rows: number }): void
+    close(id: string): void
+    listen(callback: (id: string, message: { exit?: boolean; data?: string; error?: string }) => void): () => void
+  }
+}

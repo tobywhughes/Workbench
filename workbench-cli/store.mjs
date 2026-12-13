@@ -1,0 +1,122 @@
+import { DatabaseSync } from 'node:sqlite'
+import { randomUUID } from 'node:crypto'
+import { homedir } from 'node:os'
+import { basename, join, resolve } from 'node:path'
+import { mkdirSync, readFileSync, realpathSync, existsSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+
+export const home = resolve(process.env.WORKBENCH_HOME || join(homedir(), '.workbench'))
+mkdirSync(home, { recursive: true, mode: 0o700 })
+const db = new DatabaseSync(join(home, 'workbench.sqlite'), { timeout: 5000 })
+db.exec(`
+  CREATE TABLE IF NOT EXISTS repos (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, path TEXT UNIQUE NOT NULL, hints TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS items (
+    id TEXT PRIMARY KEY, description TEXT NOT NULL, created TEXT NOT NULL,
+    archived INTEGER DEFAULT 0, proposal TEXT
+  );
+  CREATE TABLE IF NOT EXISTS trees (
+    item TEXT REFERENCES items(id), repo TEXT REFERENCES repos(id),
+    path TEXT UNIQUE, branch TEXT NOT NULL, PRIMARY KEY(item, repo)
+  );
+`)
+const uid = () => randomUUID().slice(0, 12).replace('-', '')
+const git = (cwd, ...args) => execFileSync('git', ['-C', cwd, ...args], {
+  encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']
+}).trim()
+
+export function create(description) {
+  description = description?.trim()
+  if (!description || description.length > 8000) throw Error('Describe the work in 1 to 8000 characters.')
+  const id = 'wb-' + uid()
+  db.prepare('INSERT INTO items(id, description, created) VALUES(?,?,?)')
+    .run(id, description, new Date().toISOString())
+  return show(id)
+}
+
+export function repos() {
+  return db.prepare('SELECT * FROM repos ORDER BY name, path').all()
+}
+
+export function register(directory, keywords = '') {
+  if (!directory) throw Error('Choose a local Git repository.')
+  const path = realpathSync.native(git(resolve(directory), 'rev-parse', '--show-toplevel'))
+  const name = basename(path)
+  let hints = keywords.trim()
+  if (!hints) {
+    try {
+      const pkg = JSON.parse(readFileSync(join(path, 'package.json'), 'utf8'))
+      hints = [pkg.name, pkg.description, ...[pkg.keywords].flat()]
+        .filter(value => typeof value === 'string').join(' ')
+    } catch { /* A Git repository need not contain a package manifest. */ }
+  }
+  const prior = db.prepare('SELECT * FROM repos WHERE path = ?').get(path)
+  if (prior && !keywords) return prior
+  return db.prepare(`INSERT INTO repos VALUES(?,?,?,?)
+    ON CONFLICT(path) DO UPDATE SET hints=excluded.hints RETURNING *`)
+    .get(uid(), name, path, hints.slice(0, 1000))
+}
+
+function hydrate(row) {
+  const trees = db.prepare(`SELECT t.repo AS id, r.name, t.path, t.branch
+    FROM trees t JOIN repos r ON r.id=t.repo WHERE t.item=? ORDER BY t.rowid`).all(row.id)
+  return { ...row, archived: Boolean(row.archived), session: row.id, trees,
+    title: row.description.split(/\r?\n/)[0].slice(0, 90), proposal: JSON.parse(row.proposal) }
+}
+
+export function list() {
+  return db.prepare('SELECT * FROM items ORDER BY rowid DESC').all().map(hydrate)
+}
+
+export function show(id) {
+  const row = id && db.prepare('SELECT * FROM items WHERE id=?').get(id)
+  if (!row) throw Error('Unknown work item. Run workbench list to find its ID.')
+  return hydrate(row)
+}
+
+export function archive(id, value) {
+  show(id)
+  db.prepare('UPDATE items SET archived=? WHERE id=?').run(Number(value), id)
+  return show(id)
+}
+
+export function propose(id, json) {
+  show(id)
+  const matches = JSON.parse(json)
+  const known = new Set(repos().map(r => r.id))
+  if (!Array.isArray(matches) || matches.some(m => !known.has(m.id) ||
+    !Number.isFinite(m.score) || !Array.isArray(m.terms) || m.terms.some(t => typeof t !== 'string'))) {
+    throw Error('Invalid repository proposal.')
+  }
+  db.prepare('UPDATE items SET proposal=? WHERE id=?').run(JSON.stringify(matches), id)
+  return show(id)
+}
+
+export function attach(id, ids) {
+  const item = show(id)
+  if (item.archived || !ids.length) throw Error('Select repositories for an active work item.')
+  const catalog = repos()
+  const selected = [...new Set(ids)].map(key => {
+    const repo = catalog.find(r => r.id === key)
+    if (!repo) throw Error('Unknown repository ' + key)
+    return repo
+  })
+  for (const repo of selected) {
+    if (item.trees.some(t => t.id === repo.id)) continue
+    const path = join(home, 'worktrees', id, repo.name + '-' + repo.id.slice(0, 6))
+    const branch = 'workbench/' + id
+    // A crash may leave a real checkout just before the SQLite insert.
+    if (existsSync(path)) {
+      const common = dir => realpathSync.native(git(dir, 'rev-parse', '--path-format=absolute', '--git-common-dir'))
+      if (common(path) !== common(repo.path) || git(path, 'branch', '--show-current') !== branch ||
+        realpathSync.native(git(path, 'rev-parse', '--show-toplevel')) !== realpathSync.native(path)) {
+        throw Error('Worktree path is already occupied: ' + path)
+      }
+    } else {
+      git(repo.path, 'worktree', 'add', '-b', branch, path, 'HEAD')
+    }
+    db.prepare('INSERT OR IGNORE INTO trees VALUES(?,?,?,?)').run(id, repo.id, path, branch)
+  }
+  return show(id)
+}
