@@ -1,5 +1,7 @@
 # Workbench icon studies
 
+**Desktop identity** — [[Branding/joinery-twilight.png|Twilight]] appears in the header, on the welcome screen and as the window icon. The app assets live in `workbench/assets`. The PNG matches the original render and the Windows ICO includes sizes from 16 to 256 px.
+
 The brief is a magician’s workshop in the future. All three concepts keep the bench visible beneath a single magical object.
 
 ## Joinery without the vise
@@ -38,7 +40,7 @@ The built-in image generator used [[Branding/spellwriter-joinery.png|the earlier
 
 ![[Branding/preview.png]]
 
-The comparison uses the app’s Macchiato palette. The header mockups use a 26 px mark and the taskbar mockups use a 24 px icon. These are concept renders. The desktop still uses its original branding.
+The comparison uses the app’s Macchiato palette. The header mockups use a 26 px mark and the taskbar mockups use a 24 px icon. These are concept renders.
 
 ## 01 · Prism Bench
 
@@ -71,7 +73,7 @@ Each option appears at 190 px, in a 26 px app header, and on a simulated taskbar
 | [[Branding/spellwriter-circuit.png\|03 Circuit]] | The two traces connect the spellbook to the spark. |
 | [[Branding/spellwriter-macchiato.svg\|04 Macchiato]] | The split pages stand apart from the bench, and mint traces frame a single gold spark. |
 
-The Macchiato SVG uses a 48-unit grid so the circuit traces are one pixel wide at 24 px. The palette uses the existing theme's lavender, rosewater, teal and yellow. The desktop still uses the original stacked mark.
+The Macchiato SVG uses a 48-unit grid so the circuit traces are one pixel wide at 24 px. The palette uses the existing theme's lavender, rosewater, teal and yellow.
 
 ### Spellwriter generation prompts
 

@@ -10,6 +10,9 @@ const cli = join(__dirname, '..', 'workbench-cli', 'bin.mjs')
 const execute = promisify(execFile)
 const options = { windowsHide: true, maxBuffer: 8 * 1024 * 1024 }
 const terminals = new Map()
+const iconPath = join(__dirname, 'assets', process.platform === 'win32' ? 'twilight.ico' : 'twilight.png')
+
+if (process.platform === 'win32') app.setAppUserModelId('Workbench.Desktop')
 
 async function wb(...args) {
   try {
@@ -91,7 +94,9 @@ ipcMain.on('input', (_, id, data) => {
 ipcMain.on('close-terminal', (_, id) => closeTerminal(id))
 
 function launch() {
+  app.dock?.setIcon(iconPath)
   const win = new BrowserWindow({
+    icon: iconPath,
     width: 1280, height: 850, minWidth: 850, minHeight: 600, backgroundColor: '#24273a',
     autoHideMenuBar: true, titleBarStyle: process.platform === 'darwin' ? 'default' : 'hidden',
     titleBarOverlay: process.platform === 'darwin' ? false : {
