@@ -2,6 +2,40 @@
 
 The brief is a magician’s workshop in the future. All three concepts keep the bench visible beneath a single magical object.
 
+## Joinery without the vise
+
+Joinery was the preferred Spellwriter direction because the heavy top and wooden supports made the workbench easy to recognize. These studies remove the purple vise and gold handle, leaving the mint inlay visible across the front.
+
+![[Branding/joinery-preview.png]]
+
+The preview shows each transparent original at 190 px, then at 26 px in the header and 24 px in a taskbar mockup.
+
+- [[Branding/joinery-classic.png|01 Classic]] retains the original angle, golden spark and warm finish.
+- [[Branding/joinery-maple.png|02 Maple]] faces forward with a honey-colored top and a smaller spark.
+- [[Branding/joinery-twilight.png|03 Twilight]] pairs rosewood and indigo with a lilac spark.
+- [[Branding/joinery-brace.png|04 W Brace]] uses the crossbar to draw the initial of Workbench.
+
+### Joinery generation prompts
+
+The built-in image generator used [[Branding/spellwriter-joinery.png|the earlier Joinery render]] as the edit source. Each prompt combined the shared edit with one direction.
+
+> [!example]- Shared edit
+> Use case: precise-object-edit / logo-brand. Image 1 is the Joinery logo to edit. Completely remove the bulky dark purple vise on the front left of the bench, including its entire gold handle, knob and all round fittings. Reconstruct the missing desk surface, clean continuous front face, uninterrupted thin mint inlay line and top of wooden leg beneath it. No clamps, clasps, tools, screws, knobs, buttons, medallions or other hardware anywhere on the bench. Retain the open ivory book on its plum cover, a single four-pointed magical spark hovering above the crease, and a clearly recognizable chunky carpenter’s workbench with splayed trestle legs, open space underneath and a stretcher connecting them. Keep the understated, precisely shaped graphic simplicity of this mark for an app launcher. One centered standalone icon of the same size and framing on a transparent square canvas. No text, no tile, no ground, no drop shadow, no glow, no texture, no extra props, no UI.
+
+> [!example]- Classic
+> Make ONLY the specified removal and seamless repair. Keep everything else from the original exactly the same including the camera angle, the silhouette, scale, shape, the golden star, the book, original warm orange colors and the terracotta crossbar.
+
+> [!example]- Maple
+> After removing the vise, explore a lighter, chunky Scandinavian maple version of the same logo. Slightly more head-on, near symmetrical front view but keep enough perspective to see the broad top plane. Honey maple top, cinnamon wood legs, a single thick straight sunk mint green strip of light across the entire front edge, a wide low crossbar and big, clean, trapezoidal negative spaces. Rounded corners and subtly chamfered feet. Give the book two distinctly folded cream page shapes resting on a deep brown cover, above it a smaller amber four-point spark. Aim for an exceptionally simple high contrast flat graphic, friendly and understated, with strong geometric shapes for 24 pixel use.
+
+> [!example]- Twilight
+> After removing the vise, create a dusk colorway of this same wooden workbench, with a warm muted rosewood tabletop, chunky walnut legs in rich reddish plum with lighter copper fronts, and a luminous turquoise inlay stripe of uniform thickness across the front edge and around the side. Open book with cream pages on a deep indigo cover. Replace the orange spark with a single lilac-purple four-point spark. Preserve the bench's physical weight, the warm and inviting character, distinct wooden trestles and the icon's simple slightly turned three-quarter view. Deliberate flat color planes for a dark navy desktop. No decorative details.
+
+> [!example]- W Brace
+> After removing the vise, create a variation that emphasizes the joinery of the bench and the hidden W in Workbench. Concentrate on the shape of the base. Between the two thick splayed wooden legs, replace the horizontal crossbar with a SINGLE continuous broad wooden W-shaped zigzag brace, an integral structural part of the bench. No printed letter. Ensure open negative space around it. Use a clean slightly elevated straight-on view so the woodwork is clearly readable. Caramel-orange worktop with neat clipped corners and a thin straight mint inlay, copper legs, dark burnt orange W brace, a cream spellbook with a deep aubergine cover and the original golden spark floating above. Very simple, flat, cut-paper-like vector logo with crisp edges.
+
+## Initial directions
+
 ![[Branding/preview.png]]
 
 The comparison uses the app’s Macchiato palette. The header mockups use a 26 px mark and the taskbar mockups use a 24 px icon. These are concept renders. The desktop still uses its original branding.
@@ -37,7 +71,7 @@ Each option appears at 190 px, in a 26 px app header, and on a simulated taskbar
 | [[Branding/spellwriter-circuit.png\|03 Circuit]] | The two traces connect the spellbook to the spark. |
 | [[Branding/spellwriter-macchiato.svg\|04 Macchiato]] | The split pages stand apart from the bench, and mint traces frame a single gold spark. |
 
-**Recommended for the desktop** — Macchiato. The SVG uses a 48-unit grid so the circuit traces are one pixel wide at 24 px. The palette uses the existing theme's lavender, rosewater, teal and yellow. The desktop still uses the original stacked mark.
+The Macchiato SVG uses a 48-unit grid so the circuit traces are one pixel wide at 24 px. The palette uses the existing theme's lavender, rosewater, teal and yellow. The desktop still uses the original stacked mark.
 
 ### Spellwriter generation prompts
 
