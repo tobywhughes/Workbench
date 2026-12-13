@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catppuccin Workbench · Theme studies</title>
+<style>
+  *{box-sizing:border-box}
+  :root{font:14px system-ui,sans-serif;color:#ebe9fd;background:#141520;color-scheme:dark}
+  body{margin:0 auto;padding:22px 30px 32px;max-width:1590px}
+  header,nav,.actions,.chips,.colors,.left,footer {display:flex;align-items:center;gap:10px}
+  header{justify-content:space-between;margin-bottom:22px}
+  h1{font-size:21px;letter-spacing:-.7px;font-weight:600;margin:0}
+  header img{width:37px}
+  a{color:#cfb3ff;text-decoration:none}
+  button,a{font:inherit;cursor:pointer}
+  button{border:1px solid transparent;border-radius:9px;padding:8px 12px;color:#b8bad5;background:transparent}
+  button:hover{background:#ffffff0c}
+  button:focus-visible,a:focus-visible{outline:2px solid #9ce8dc;outline-offset:3px}
+  nav button[aria-pressed=true]{color:#eee5ff;background:#38334d}
+  .actions button{border-color:#494662}
+  .actions button[aria-pressed=true]{color:#171523;background:#c6a0f6}
+  main{display:grid;grid-template-columns:216px minmax(0,1fr);gap:28px}
+  aside{display:flex;flex-direction:column;gap:8px}
+  aside button{text-align:left;padding:14px 16px;border-radius:12px}
+  aside button[aria-pressed=true]{background:#252538;border-color:#615775}
+  .chips{gap:5px;margin-top:14px}
+  i{width:20px;height:20px;display:inline-block;border-radius:50%;border:1px solid #ffffff24}
+  strong{display:block;font-size:16px;color:#eeeafa;font-weight:580}
+  small,footer,p{font-size:12px;line-height:1.5;color:#adaec6}
+  p{margin:10px 14px}
+  .preview{display:block}
+  .preview img{display:block;width:100%;border-radius:12px;outline:1px solid #ffffff1c}
+  .colors{margin:18px 0;flex-wrap:wrap;gap:14px 26px}
+  .colors div{display:grid;grid-template-columns:auto auto;gap:2px 9px;align-items:center}
+  .colors i{grid-row:span 2;width:29px;height:29px}
+  code{font:12px Consolas,monospace}
+  footer{justify-content:space-between;flex-wrap:wrap}
+  @media(min-width:1100px){body{max-width:clamp(1060px,calc(144.19vh + 10px),1590px)}}
+  @media(max-width:1099px){
+    body{padding:18px} header{flex-wrap:wrap} main{display:flex;flex-direction:column;gap:15px}
+    aside{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+    aside button{padding:10px;min-width:0}
+    aside small,aside p{display:none}.chips{margin-top:7px;gap:3px}.chips i{width:15px;height:15px}
+    nav{gap:2px;flex-wrap:wrap}
+  }
+  @media(max-width:620px){aside{grid-template-columns:repeat(2,1fr)}header{gap:12px}nav{order:3}button{padding:6px 8px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="left"><img src="../joinery-twilight.png" alt=""><h1>Catppuccin Workbench</h1></div>
+  <nav aria-label="Screen">
+    <button data-screen="compose">New work item</button>
+    <button data-screen="review">Repository review</button>
+    <button data-screen="terminal">Terminal</button>
+  </nav>
+  <div class="actions"><button id="compare">Show current theme</button></div>
+</header>
+<main>
+  <aside aria-label="Color themes">
+    <button data-theme="0"><strong>Nightfall</strong><small>Indigo covers, lilac spark</small><span class="chips"><i style="background:#1D1B32"></i><i style="background:#25233E"></i><i style="background:#322E4E"></i><i style="background:#FAAB9D"></i><i style="background:#D2A5FC"></i><i style="background:#83E7DA"></i><i style="background:#F7E9D9"></i></span></button>
+    <button data-theme="1"><strong>Rosewood</strong><small>Plum shadows, warm copper</small><span class="chips"><i style="background:#281A27"></i><i style="background:#34232F"></i><i style="background:#432D3B"></i><i style="background:#D4ACF6"></i><i style="background:#FFAC99"></i><i style="background:#80E5D8"></i><i style="background:#FFEBD5"></i></span></button>
+    <button data-theme="2"><strong>Inlay</strong><small>Midnight teal, luminous mint</small><span class="chips"><i style="background:#10222A"></i><i style="background:#172D35"></i><i style="background:#1F3943"></i><i style="background:#F6A591"></i><i style="background:#6CE7D8"></i><i style="background:#D6B4FF"></i><i style="background:#EBF2EA"></i></span></button>
+    <button data-theme="3"><strong>Vellum</strong><small>Warm paper, mulberry ink</small><span class="chips"><i style="background:#F0E1D6"></i><i style="background:#FBF2E6"></i><i style="background:#FFFAF3"></i><i style="background:#A34931"></i><i style="background:#833D5D"></i><i style="background:#006F6D"></i><i style="background:#382848"></i></span></button>
+    <p>Use ← and → to change themes. Press C to compare with Macchiato.</p>
+  </aside>
+  <section>
+    <a class="preview" href="nightfall-compose.png" target="_blank" rel="noopener"><img alt="Nightfall preview" src="nightfall-compose.png"></a>
+    <div class="colors"></div>
+    <footer><span aria-live="polite" id="caption"></span><span>Electron renders with sample data · Open the image for full size</span></footer>
+  </section>
+</main>
+<script>
+  const themes = [
+  {
+    "id": "nightfall",
+    "name": "Nightfall",
+    "tag": "Indigo covers, lilac spark",
+    "base": "#25233E",
+    "mantle": "#1D1B32",
+    "crust": "#17152A",
+    "surface": "#3C365A",
+    "line": "#484163",
+    "text": "#F7E9D9",
+    "sub": "#D6CDE9",
+    "muted": "#B1A7CA",
+    "accent": "#D2A5FC",
+    "secondary": "#83E7DA",
+    "detail": "#FAAB9D",
+    "editor": "#322E4E",
+    "edge": "#655884",
+    "ink": "#291E3A",
+    "lavender": "#C5B5FF",
+    "aura": "#4D356B"
+  },
+  {
+    "id": "rosewood",
+    "name": "Rosewood",
+    "tag": "Plum shadows, warm copper",
+    "base": "#34232F",
+    "mantle": "#281A27",
+    "crust": "#20141F",
+    "surface": "#503342",
+    "line": "#5A3A4B",
+    "text": "#FFEBD5",
+    "sub": "#EAD1D2",
+    "muted": "#C6A8B6",
+    "accent": "#FFAC99",
+    "secondary": "#80E5D8",
+    "detail": "#D4ACF6",
+    "editor": "#432D3B",
+    "edge": "#795262",
+    "ink": "#381E2B",
+    "lavender": "#E2BAFE",
+    "aura": "#683A49"
+  },
+  {
+    "id": "inlay",
+    "name": "Inlay",
+    "tag": "Midnight teal, luminous mint",
+    "base": "#172D35",
+    "mantle": "#10222A",
+    "crust": "#0B1B23",
+    "surface": "#294751",
+    "line": "#2D4B54",
+    "text": "#EBF2EA",
+    "sub": "#C1D9DB",
+    "muted": "#99B9C1",
+    "accent": "#6CE7D8",
+    "secondary": "#D6B4FF",
+    "detail": "#F6A591",
+    "editor": "#1F3943",
+    "edge": "#466470",
+    "ink": "#102F35",
+    "lavender": "#B9ACFF",
+    "aura": "#155657"
+  },
+  {
+    "id": "vellum",
+    "name": "Vellum",
+    "tag": "Warm paper, mulberry ink",
+    "base": "#FBF2E6",
+    "mantle": "#F0E1D6",
+    "crust": "#F4E9DE",
+    "surface": "#EADAD5",
+    "line": "#DBC8C4",
+    "text": "#382848",
+    "sub": "#55405C",
+    "muted": "#705A66",
+    "accent": "#833D5D",
+    "secondary": "#006F6D",
+    "detail": "#A34931",
+    "editor": "#FFFAF3",
+    "edge": "#C9A9AC",
+    "ink": "#FFF6E9",
+    "lavender": "#7543A1",
+    "aura": "#FFCCA7"
+  },
+  {
+    "id": "macchiato",
+    "name": "Macchiato",
+    "tag": "Current Workbench",
+    "base": "#24273a",
+    "mantle": "#1e2030",
+    "crust": "#181926",
+    "surface": "#363a4f",
+    "line": "#393d53",
+    "text": "#cad3f5",
+    "sub": "#b8c0e0",
+    "muted": "#939ab7",
+    "accent": "#c6a0f6",
+    "secondary": "#8bd5ca",
+    "detail": "#f5a97f",
+    "editor": "#2d3046",
+    "edge": "#50546e",
+    "ink": "#181926",
+    "lavender": "#b7bdf8",
+    "aura": "#363a4f"
+  }
+]
+  const labels = {mantle:'Sidebar',base:'Workspace',editor:'Composer',text:'Text',accent:'Primary',secondary:'Secondary',detail:'Detail'}
+  const preview = document.querySelector('.preview')
+  const compare = document.querySelector('#compare')
+  const choices = [...document.querySelectorAll('[data-theme]')]
+  const screens = [...document.querySelectorAll('[data-screen]')]
+  let choice = 0, original = false, screen = 'compose'
+  function update(){
+    const palette = themes[original ? 4 : choice]
+    const title = palette.name + ' · ' + screens.find(b => b.dataset.screen === screen).textContent
+    choices.forEach((b,i) => b.setAttribute('aria-pressed', !original && choice === i))
+    screens.forEach(b => b.setAttribute('aria-pressed',screen === b.dataset.screen))
+    compare.setAttribute('aria-pressed',original)
+    compare.textContent = original ? 'Back to ' + themes[choice].name : 'Show current theme'
+    document.querySelector('#caption').textContent = title
+    preview.href = palette.id + '-' + screen + '.png'
+    preview.firstElementChild.alt = title
+    preview.firstElementChild.src = preview.href
+    document.querySelector('.colors').innerHTML = Object.entries(labels).map(([k,label]) =>
+      '<div><i style="background:' + palette[k] + '"></i><small>' + label + '</small><code>' + palette[k].toUpperCase() + '</code></div>'
+    ).join('')
+  }
+  function select(i){ choice = (i+choices.length)%choices.length; original = false; update() }
+  choices.forEach((button,i)=> button.onclick=()=> select(i))
+  screens.forEach(button=>button.onclick=()=>{screen = button.dataset.screen; update()})
+  compare.onclick=()=>{original = !original; update()}
+  document.addEventListener('keydown',e=>{
+    if(e.altKey || e.ctrlKey || e.metaKey) return
+    if(e.key === 'ArrowRight') select(choice+1)
+    if(e.key === 'ArrowLeft') select(choice-1)
+    if(e.key.toLowerCase() === 'c') compare.click()
+  })
+  update()
+</script>
+</body>
+</html>
