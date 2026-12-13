@@ -4,6 +4,21 @@ These palette studies take their colors from the [[Workbench icon studies|Twilig
 
 [Open the theme gallery](Themes/index.html) in a browser. Switch palettes with the arrow keys, press **C** to see the earlier version, or drag the divider in **Split view**. The left side shows the earlier palette. Choose **Originals** to compare the first round with Macchiato.
 
+## Flat Eventide variations
+
+![[Branding/Themes/flat-compose.png]]
+
+All four studies use solid surfaces, single-color borders and flat buttons. Choose **Eventide** in the gallery to compare each one with the original Eventide.
+
+| Palette | Design choice |
+| --- | --- |
+| Eventide Flat | Keeps Eventide’s indigo workspace, orchid tabs and apricot actions. The logo sits directly on the workspace. |
+| Ink | Pairs midnight blue with periwinkle navigation. A peach button draws the eye to the primary action. |
+| Damson | Brings rosewood back to the sidebar and title bar. The workspace stays dark plum. |
+| Folio | Frames a graphite workspace with a lighter sidebar. Copper marks navigation, and lilac marks primary actions. |
+
+Compare [repository selections](Themes/flat-review.png) and [terminal text](Themes/flat-terminal.png) across the same four palettes.
+
 ## Darker Nightfall and Rosewood variations
 
 ![[Branding/Themes/dark-compose.png]]
