@@ -29,7 +29,19 @@
   strong{display:block;font-size:16px;color:#eeeafa;font-weight:580}
   small,footer,p{font-size:12px;line-height:1.5;color:#adaec6}
   p{margin:10px 14px}
-  .preview{display:block}
+  .preview{display:block;position:relative}
+  .comparison{position:relative}
+  .split{position:absolute;inset:0;pointer-events:none;--cut:50%}
+  .split img{display:block;width:100%;border-radius:12px;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+  .split input{position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:ew-resize;opacity:0;pointer-events:auto}
+  .split:focus-within{outline:2px solid #c6a0f6;border-radius:12px}
+  .divider{position:absolute;inset-block:0;left:var(--cut);background:#f4e4ff;width:2px;box-shadow:0 0 5px #110b19}
+  .divider::after{content:"↔";font-size:19px;position:absolute;top:50%;transform:translate(-50%,-50%);border-radius:50%;width:32px;height:32px;text-align:center;line-height:30px;background:#f4e4ff;color:#2a203d}
+  .sets{display:flex;gap:4px;border:1px solid #38364b;border-radius:10px;padding:3px}
+  .sets button{flex:1;font-size:13px;padding:6px;text-align:center;border-radius:6px}
+  .sets button[aria-pressed=true]{color:#e3cffb;background:#38334d}
+  @media(max-width:1099px){.sets{grid-column:1/-1;max-width:260px}}
+  @media(max-width:620px){.actions{order:3;flex-wrap:wrap}nav{width:100%}}
   .preview img{display:block;width:100%;border-radius:12px;outline:1px solid #ffffff1c}
   .colors{margin:18px 0;flex-wrap:wrap;gap:14px 26px}
   .colors div{display:grid;grid-template-columns:auto auto;gap:2px 9px;align-items:center}
@@ -55,24 +67,126 @@
     <button data-screen="review">Repository review</button>
     <button data-screen="terminal">Terminal</button>
   </nav>
-  <div class="actions"><button id="compare">Show current theme</button></div>
+  <div class="actions">
+    <button id="compare">Show Nightfall</button>
+    <button id="split" aria-pressed="false">Split view</button>
+  </div>
 </header>
 <main>
   <aside aria-label="Color themes">
-    <button data-theme="0"><strong>Nightfall</strong><small>Indigo covers, lilac spark</small><span class="chips"><i style="background:#1D1B32"></i><i style="background:#25233E"></i><i style="background:#322E4E"></i><i style="background:#FAAB9D"></i><i style="background:#D2A5FC"></i><i style="background:#83E7DA"></i><i style="background:#F7E9D9"></i></span></button>
-    <button data-theme="1"><strong>Rosewood</strong><small>Plum shadows, warm copper</small><span class="chips"><i style="background:#281A27"></i><i style="background:#34232F"></i><i style="background:#432D3B"></i><i style="background:#D4ACF6"></i><i style="background:#FFAC99"></i><i style="background:#80E5D8"></i><i style="background:#FFEBD5"></i></span></button>
-    <button data-theme="2"><strong>Inlay</strong><small>Midnight teal, luminous mint</small><span class="chips"><i style="background:#10222A"></i><i style="background:#172D35"></i><i style="background:#1F3943"></i><i style="background:#F6A591"></i><i style="background:#6CE7D8"></i><i style="background:#D6B4FF"></i><i style="background:#EBF2EA"></i></span></button>
-    <button data-theme="3"><strong>Vellum</strong><small>Warm paper, mulberry ink</small><span class="chips"><i style="background:#F0E1D6"></i><i style="background:#FBF2E6"></i><i style="background:#FFFAF3"></i><i style="background:#A34931"></i><i style="background:#833D5D"></i><i style="background:#006F6D"></i><i style="background:#382848"></i></span></button>
-    <p>Use ← and → to change themes. Press C to compare with Macchiato.</p>
+    <div class="sets">
+      <button id="new" aria-pressed="true">Refined</button>
+      <button id="old" aria-pressed="false">Originals</button>
+    </div>
+    <p>Use ← and → to switch palettes. Press C to compare. In split view, drag the divider to see the original on the left.</p>
   </aside>
   <section>
-    <a class="preview" href="nightfall-compose.png" target="_blank" rel="noopener"><img alt="Nightfall preview" src="nightfall-compose.png"></a>
+    <div class="comparison">
+      <a class="preview" href="witching-compose.png" target="_blank" rel="noopener"><img alt="Witching Hour preview" width="1240" height="860" style="height:auto" src="witching-compose.png"></a>
+      <div class="split" hidden>
+        <img alt="Original palette">
+        <div class="divider"></div>
+        <input type="range" min="0" max="100" value="50" aria-label="Original palette coverage">
+      </div>
+    </div>
     <div class="colors"></div>
-    <footer><span aria-live="polite" id="caption"></span><span>Electron renders with sample data · Open the image for full size</span></footer>
+    <footer><span aria-live="polite" id="caption"></span><span>Electron preview with sample data · <a id="full" target="_blank" rel="noopener">Full size</a></span></footer>
   </section>
 </main>
 <script>
   const themes = [
+  {
+    "id": "witching",
+    "name": "Witching Hour",
+    "tag": "Violet ink, glacial mint",
+    "parent": "nightfall",
+    "base": "#151531",
+    "mantle": "#101027",
+    "crust": "#0F0E22",
+    "surface": "#2B2A50",
+    "line": "#343258",
+    "text": "#E3DFF5",
+    "sub": "#C6C4E5",
+    "muted": "#A39FC5",
+    "accent": "#80EBD7",
+    "secondary": "#83DECF",
+    "detail": "#F0AD95",
+    "editor": "#242348",
+    "edge": "#514B85",
+    "ink": "#102535",
+    "lavender": "#C9A2FF",
+    "aura": "#6830AB",
+    "paper": "#F8EADB"
+  },
+  {
+    "id": "eventide",
+    "name": "Eventide",
+    "tag": "Indigo, apricot, orchid",
+    "parent": "nightfall",
+    "base": "#1C1C32",
+    "mantle": "#151425",
+    "crust": "#121220",
+    "surface": "#373148",
+    "line": "#3E354F",
+    "text": "#E4DFE6",
+    "sub": "#CFC3D5",
+    "muted": "#ACA1B8",
+    "accent": "#FFA58F",
+    "secondary": "#8BD7C8",
+    "detail": "#FFB090",
+    "editor": "#2D2940",
+    "edge": "#645070",
+    "ink": "#311D2A",
+    "lavender": "#D1AEF6",
+    "aura": "#9D4262",
+    "paper": "#F8E6D8"
+  },
+  {
+    "id": "cherry",
+    "name": "Black Cherry",
+    "tag": "Black plum, dusty rose",
+    "parent": "rosewood",
+    "base": "#1D1921",
+    "mantle": "#151218",
+    "crust": "#121016",
+    "surface": "#342A35",
+    "line": "#3A2F3B",
+    "text": "#E1D7DF",
+    "sub": "#CBBEC9",
+    "muted": "#A998A9",
+    "accent": "#EAA1B5",
+    "secondary": "#86CBC1",
+    "detail": "#E4AA91",
+    "editor": "#2B222D",
+    "edge": "#57404F",
+    "ink": "#2B1825",
+    "lavender": "#BCACDD",
+    "aura": "#59213C",
+    "paper": "#EFE0DD"
+  },
+  {
+    "id": "ember",
+    "name": "Ember",
+    "tag": "Smoked oak, soft copper",
+    "parent": "rosewood",
+    "base": "#1B191A",
+    "mantle": "#151314",
+    "crust": "#111011",
+    "surface": "#322A2A",
+    "line": "#393030",
+    "text": "#DED5CC",
+    "sub": "#CCC0B7",
+    "muted": "#A99C98",
+    "accent": "#E9AC82",
+    "secondary": "#99C7B4",
+    "detail": "#E59C90",
+    "editor": "#292323",
+    "edge": "#54413D",
+    "ink": "#2B1C1A",
+    "lavender": "#C6AECF",
+    "aura": "#643E2D",
+    "paper": "#EEE0CC"
+  },
   {
     "id": "nightfall",
     "name": "Nightfall",
@@ -182,35 +296,74 @@
   const labels = {mantle:'Sidebar',base:'Workspace',editor:'Composer',text:'Text',accent:'Primary',secondary:'Secondary',detail:'Detail'}
   const preview = document.querySelector('.preview')
   const compare = document.querySelector('#compare')
-  const choices = [...document.querySelectorAll('[data-theme]')]
+  const splitButton = document.querySelector('#split')
+  const splitPane = document.querySelector('.split')
+  const slider = splitPane.querySelector('input')
   const screens = [...document.querySelectorAll('[data-screen]')]
-  let choice = 0, original = false, screen = 'compose'
+  const sets = [document.querySelector('#new'),document.querySelector('#old')]
+  const originals = themes.filter(t => !t.parent && t.id !== 'macchiato')
+  const revisions = themes.filter(t => t.parent)
+  let group = location.hash === '#originals' ? originals : revisions
+  let choice = 0, original = false, split = false, screen = 'compose'
+  const note = document.querySelector('aside p')
+  const choices = revisions.map((_,i) => {
+    const b = document.createElement('button')
+    b.onclick = () => select(i)
+    note.before(b)
+    return b
+  })
+
   function update(){
-    const palette = themes[original ? 4 : choice]
-    const title = palette.name + ' · ' + screens.find(b => b.dataset.screen === screen).textContent
-    choices.forEach((b,i) => b.setAttribute('aria-pressed', !original && choice === i))
+    const selected = group[choice]
+    const previous = themes.find(t => t.id === (selected.parent ?? 'macchiato'))
+    const palette = original ? previous : selected
+    const title = (split ? previous.name + ' ↔ ' : '') + palette.name + ' · ' +
+      screens.find(b => b.dataset.screen === screen).textContent
+    choices.forEach((b,i) => b.setAttribute('aria-pressed', choice === i))
     screens.forEach(b => b.setAttribute('aria-pressed',screen === b.dataset.screen))
     compare.setAttribute('aria-pressed',original)
-    compare.textContent = original ? 'Back to ' + themes[choice].name : 'Show current theme'
+    compare.textContent = original ? 'Back to ' + selected.name : 'Show ' + previous.name
+    splitButton.setAttribute('aria-pressed',split)
+    splitPane.hidden = !split
+    if (split) {
+      splitPane.querySelector('img').src = previous.id + '-' + screen + '.png'
+      splitPane.querySelector('img').alt = previous.name + ' original'
+    }
     document.querySelector('#caption').textContent = title
     preview.href = palette.id + '-' + screen + '.png'
+    document.querySelector('#full').href = preview.href
     preview.firstElementChild.alt = title
     preview.firstElementChild.src = preview.href
     document.querySelector('.colors').innerHTML = Object.entries(labels).map(([k,label]) =>
       '<div><i style="background:' + palette[k] + '"></i><small>' + label + '</small><code>' + palette[k].toUpperCase() + '</code></div>'
     ).join('')
   }
-  function select(i){ choice = (i+choices.length)%choices.length; original = false; update() }
-  choices.forEach((button,i)=> button.onclick=()=> select(i))
+  function select(i){ choice = (i+group.length)%group.length; original = false; update() }
+  function setGroup(next){
+    group = next
+    sets[0].setAttribute('aria-pressed',group === revisions)
+    sets[1].setAttribute('aria-pressed',group === originals)
+    choices.forEach((b,i) => {
+      const p = group[i]
+      const chips = ['mantle','base','editor','lavender','accent','secondary','text']
+        .map(k => '<i style="background:' + p[k] + '"></i>').join('')
+      b.innerHTML = '<strong>' + p.name + '</strong><small>' + p.tag + '</small><span class="chips">' + chips + '</span>'
+    })
+    select(0)
+  }
+  sets[0].onclick = () => setGroup(revisions)
+  sets[1].onclick = () => setGroup(originals)
   screens.forEach(button=>button.onclick=()=>{screen = button.dataset.screen; update()})
-  compare.onclick=()=>{original = !original; update()}
+  compare.onclick=()=>{split = false; original = !original; update()}
+  splitButton.onclick=()=>{original = false; split = !split; update()}
+  slider.oninput=()=>splitPane.style.setProperty('--cut', slider.value+'%')
   document.addEventListener('keydown',e=>{
-    if(e.altKey || e.ctrlKey || e.metaKey) return
+    if(e.altKey || e.ctrlKey || e.metaKey || e.target === slider) return
     if(e.key === 'ArrowRight') select(choice+1)
     if(e.key === 'ArrowLeft') select(choice-1)
     if(e.key.toLowerCase() === 'c') compare.click()
   })
-  update()
+  setGroup(group)
 </script>
 </body>
 </html>

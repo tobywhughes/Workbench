@@ -1,8 +1,23 @@
 # Catppuccin Workbench
 
-These four palette studies take their colors from the [[Workbench icon studies|Twilight logo]]. The desktop still uses Catppuccin Macchiato.
+These palette studies take their colors from the [[Workbench icon studies|Twilight logo]]. The desktop still uses Catppuccin Macchiato.
 
-[Open the theme gallery](Themes/index.html) in a browser. Use the arrow keys to change palettes and press **C** to compare the same screen with Macchiato. Click a render for the full 1240 × 860 image. The gallery shows the hex values for each palette.
+[Open the theme gallery](Themes/index.html) in a browser. Switch palettes with the arrow keys, press **C** to see the earlier version, or drag the divider in **Split view**. The left side shows the earlier palette. Choose **Originals** to compare the first round with Macchiato.
+
+## Darker Nightfall and Rosewood variations
+
+![[Branding/Themes/dark-compose.png]]
+
+| Palette | Starting point | Design choice |
+| --- | --- | --- |
+| Witching Hour | Nightfall | Deep violet, a blue glow behind the logo and mint actions. Lilac highlights navigation. |
+| Eventide | Nightfall | A dark indigo workspace with warm apricot controls. The orchid and coral glow stays on the welcome screen. |
+| Black Cherry | Rosewood | A near-black plum workspace with dusty rose selections. The terminal keeps a faint purple cast. |
+| Ember | Rosewood | Charcoal and warm gray surfaces. Copper marks primary actions and sage highlights repository matches. |
+
+Check the [repository review](Themes/dark-review.png) for selection colors and the [terminal](Themes/dark-terminal.png) for extended reading. Each 1240 × 860 render uses the same sample data.
+
+## Original palettes
 
 ![[Branding/Themes/compare-compose.png]]
 
