@@ -10,13 +10,15 @@ import { rankWithModel } from '../workbench-durable/models.mjs'
 
 test('generate a title with an empty catalog and reject invalid investigation requests', async () => {
   const selected = { provider: 'test', modelId: 'rank' }
-  let reply = { title: 'Update the contact page', matches: [] }
+  let reply = { title: 'Contact page', matches: [] }
   const runtime = {
     getAvailableSnapshot: () => [{ provider: 'test', id: 'rank' }],
     completeSimple: async () => ({ stopReason: 'stop', content: [{ type: 'text', text: JSON.stringify(reply) }] })
   }
   const rank = (repos, evidence) => rankWithModel(runtime, selected, 'Please change our contact page', repos, evidence)
   assert.deepEqual(await rank([]), reply)
+  reply.title = 'Update the contact page layout'
+  assert.equal((await rank([])).title, 'Update contact page')
   reply = { inspect: [0], terms: ['contact'] }
   await assert.rejects(rank([]), /invalid repository list/)
   await assert.rejects(rank([{ name: 'site' }], [{ index: 0 }]), /invalid repository list/)
