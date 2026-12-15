@@ -1,6 +1,6 @@
 import { _electron as electron } from 'playwright-core'
 import { execFileSync } from 'node:child_process'
-import { resolve, join } from 'node:path'
+import { resolve, join, relative } from 'node:path'
 import { mkdirSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -15,6 +15,20 @@ if (!testHerdr) env.WORKBENCH_HERDR = 'off'
 const errors = []
 let session
 let app
+
+function checkPanes(item) {
+  const { panes } = JSON.parse(execFileSync(herdr, ['--session', session, 'pane', 'list'], {
+    env, encoding: 'utf8', timeout: 5000
+  })).result
+  const expected = [{ name: 'coordinator', path: join(env.WORKBENCH_HOME, 'worktrees', item.id) }, ...item.trees]
+  assert.equal(panes.length, expected.length)
+  for (const { name, path } of expected) {
+    assert.ok(panes.some(p => p.label === name && relative(p.cwd, path) === ''), name + ' at ' + path)
+  }
+  assert.equal(new Set(panes.map(p => p.tab_id)).size, 1)
+  return panes
+}
+
 try {
   wb('register', repo('checkout', 'billing refunds'))
   wb('register', repo('docs', 'documentation'))
@@ -38,6 +52,14 @@ try {
   await button('Create work item').click()
   await button('Create worktree (1)').waitFor()
   await snap('plan')
+  if (testHerdr) {
+    const [empty] = wb('list')
+    session = empty.session
+    await button('Open terminal').click()
+    await page.getByText('herdr · ' + session).waitFor()
+    assert.ok(checkPanes(empty)[0].focused)
+    await button('Orchestrator').click()
+  }
   await button('Create worktree (1)').click()
   await page.getByText('Worktrees', { exact: true }).waitFor()
   const [item] = wb('list')
@@ -45,11 +67,9 @@ try {
   await button('Open terminal').click()
   const screen = page.locator('.xterm-screen')
   if (testHerdr) {
-    session = item.session
     await page.getByText('herdr · ' + session).waitFor()
-    await page.waitForFunction(() => document.querySelector('.xterm-rows')?.textContent.includes('herdr') ||
-      document.querySelector('.xterm-rows')?.textContent.includes('checkout'))
-    console.log(execFileSync(herdr, ['--session', session, 'status', 'server'], { encoding: 'utf8', env }))
+    await page.waitForFunction(() => document.querySelector('.xterm-rows')?.textContent.includes('checkout'))
+    assert.equal(checkPanes(item).find(p => p.focused)?.label, 'coordinator')
   } else {
     await page.getByLabel('Terminal target').selectOption(item.trees[0].id)
     await page.getByText('Local shell', { exact: true }).last().waitFor()
@@ -65,6 +85,22 @@ try {
   await page.waitForFunction(() => document.querySelector('.xterm-rows')?.textContent.split('WORKBENCH_OK').length >= 3)
   await snap('terminal')
   await button('Orchestrator').click()
+  if (testHerdr) {
+    await page.getByRole('checkbox').check()
+    await button('Create worktree (1)').click()
+    await page.getByText('All registered repositories have worktrees.').waitFor()
+    const updated = wb('show', item.id)
+    assert.equal(updated.trees.length, 2)
+    const ids = () => checkPanes(updated).map(p => p.terminal_id).sort()
+    const before = ids()
+    assert.equal(wb('prepare-session', item.id).cwd, updated.directory)
+    await button('Open terminal').click()
+    await page.getByTitle('Reconnect terminal').click()
+    await page.waitForFunction(() => document.querySelector('.xterm-rows')?.textContent.includes('docs'))
+    assert.deepEqual(ids(), before)
+    await snap('reconnected')
+    await button('Orchestrator').click()
+  }
   await button('Archive').click()
   await button('Restore').click()
   await button('Archive').waitFor()
@@ -86,12 +122,12 @@ try {
   }
   throw error
 } finally {
-  await app?.close()
   if (session) {
     for (const command of ['stop', 'delete']) {
       try { execFileSync(herdr, ['session', command, session], { env, stdio: 'pipe', timeout: 5000 }) } catch {}
     }
   }
+  await app?.close()
   await rm(dir, { recursive: true, force: true, maxRetries: 12 })
 }
 console.log('Desktop smoke test passed.')

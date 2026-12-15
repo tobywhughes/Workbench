@@ -61,7 +61,7 @@ export function register(directory, keywords = '') {
 function hydrate(row) {
   const trees = db.prepare(`SELECT t.repo AS id, r.name, t.path, t.branch
     FROM trees t JOIN repos r ON r.id=t.repo WHERE t.item=? ORDER BY t.rowid`).all(row.id)
-  return { ...row, archived: Boolean(row.archived), session: row.id, trees,
+  return { ...row, archived: Boolean(row.archived), session: row.id, directory: join(home, 'worktrees', row.id), trees,
     title: row.description.split(/\r?\n/)[0].slice(0, 90), proposal: JSON.parse(row.proposal) }
 }
 
@@ -104,7 +104,7 @@ export function attach(id, ids) {
   })
   for (const repo of selected) {
     if (item.trees.some(t => t.id === repo.id)) continue
-    const path = join(home, 'worktrees', id, repo.name + '-' + repo.id.slice(0, 6))
+    const path = join(item.directory, repo.name + '-' + repo.id.slice(0, 6))
     const branch = 'workbench/' + id
     // A crash may leave a real checkout just before the SQLite insert.
     if (existsSync(path)) {

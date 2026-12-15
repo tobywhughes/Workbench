@@ -47,16 +47,23 @@ async function openTerminal(event, id, repo, cols, rows) {
   closeTerminal(id)
   const pending = {}
   terminals.set(id, pending)
-  const item = id ? await wb('show', id) : null
-  const tree = repo ? item?.trees.find(t => t.id === repo) : item?.trees[0]
-  if (repo && !tree) throw Error('Unknown worktree')
-  const session = item && !repo && await hasHerdr() ? item.session : ''
-  const cwd = tree?.path ?? homedir()
+  let session = '', cwd = homedir()
+  if (id && !repo && await hasHerdr()) {
+    const prepared = await wb('prepare-session', id)
+    session = prepared.session
+    cwd = prepared.cwd
+  } else {
+    const item = id ? await wb('show', id) : null
+    const tree = repo ? item?.trees.find(t => t.id === repo) : item?.trees[0]
+    if (repo && !tree) throw Error('Unknown worktree')
+    cwd = tree?.path ?? cwd
+  }
   if (terminals.get(id) !== pending || event.sender.isDestroyed()) return
   const child = fork(join(__dirname, 'terminal.cjs'), [session, String(cols), String(rows), herdrPath || ''], {
     execPath: node, cwd, windowsHide: true
   })
   terminals.set(id, child)
+  child.session = session
   const send = data => {
     if (terminals.get(id) === child && !event.sender.isDestroyed()) event.sender.send('output', id, data)
   }
@@ -78,7 +85,11 @@ ipcMain.handle('register', async event => {
 })
 ipcMain.handle('create', (_, description) => wb('create', description))
 ipcMain.handle('suggest', (_, id) => wb('suggest', id))
-ipcMain.handle('attach', (_, id, ids) => wb('attach', id, ...ids))
+ipcMain.handle('attach', async (_, id, ids) => {
+  const item = await wb('attach', id, ...ids)
+  if (terminals.get(id)?.session) await wb('prepare-session', id)
+  return item
+})
 ipcMain.handle('archive', (_, id, archived) => wb(archived ? 'archive' : 'restore', id))
 ipcMain.handle('reveal', async (_, id, repo) => {
   const tree = (await wb('show', id)).trees.find(t => t.id === repo)

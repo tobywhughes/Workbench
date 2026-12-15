@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process'
-import { homedir } from 'node:os'
 import herdr from './herdr.cjs'
+import { prepareSession } from './session.mjs'
 import * as store from './store.mjs'
 
 const usage = `workbench <command> [arguments]    (JSON output except help and session)
@@ -13,6 +13,7 @@ const usage = `workbench <command> [arguments]    (JSON output except help and s
   suggest ID                         Run or resume repository discovery
   attach ID REPO_ID [REPO_ID ...]    Create selected Git worktrees from HEAD
   session ID                         Launch or attach the named herdr session
+  prepare-session ID                 Set up the item's herdr panes without attaching
   archive ID | restore ID            Hide or restore the item without deleting files`
 
 async function main([command, arg, ...rest]) {
@@ -32,12 +33,11 @@ async function main([command, arg, ...rest]) {
       await suggest({ home: store.home, id, cli: import.meta.filename })
       return store.show(id)
     }
+    case 'prepare-session':
     case 'session': {
-      const item = store.show(arg)
-      if (!herdr) throw Error('Install herdr on PATH or set WORKBENCH_HERDR to its absolute path.')
-      const result = spawnSync(herdr, ['--session', item.session], {
-        stdio: 'inherit', cwd: item.trees[0]?.path ?? homedir()
-      })
+      const { session, cwd } = await prepareSession(store.show(arg), store.home)
+      if (command === 'prepare-session') return { session, cwd }
+      const result = spawnSync(herdr, ['--session', session], { stdio: 'inherit', cwd })
       if (result.error) throw result.error
       process.exitCode = result.status ?? 1
       return

@@ -8,7 +8,9 @@ The sidebar switches items. Search includes archived work. The top bar refreshes
 
 **Orchestrator** starts with a description. Enter submits and Shift+Enter adds a line. The first line supplies the sidebar title. The repository proposal is editable through checkboxes. Creating worktrees is a separate action so a weak match never checks out a project on its own.
 
-**Terminal** starts or reattaches the item's named herdr client. The first tree supplies the initial directory. Without a tree, the desktop starts in the home directory. A picker opens a local shell in any attached tree. Changing the target replaces that terminal client. Switching items or tabs keeps open clients mounted.
+**Terminal** starts or reattaches the item's named herdr client. A new session focuses `coordinator` in the directory that contains the item's worktrees, even when that directory is empty. Each worktree opens in a pane named after its repository. Creating more worktrees in the desktop adds panes to an open item session. Reconnecting preserves running shells and their current directories.
+
+The picker opens a local shell in any attached tree. Without herdr, the default shell starts in the first checkout or the home directory if there are no trees. Changing the target replaces that terminal client. Switching items or tabs keeps open clients mounted.
 
 A new item can exist before any repository has been registered. Add a repository from the item to run [[Repository discovery]] again.
 

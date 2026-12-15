@@ -2,7 +2,7 @@ declare module '*.css'
 type Repo = { id: string; name: string; path: string; hints: string }
 type Tree = Omit<Repo, 'hints'> & { branch: string }
 type Item = {
-  id: string; title: string; description: string; session: string; created: string
+  id: string; title: string; description: string; session: string; directory: string; created: string
   archived: boolean; trees: Tree[]; proposal: { id: string; terms: string[]; score: number }[] | null
 }
 type Snapshot = { items: Item[]; repos: Repo[]; herdr: boolean }
