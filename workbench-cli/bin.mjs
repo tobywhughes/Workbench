@@ -13,7 +13,7 @@ const usage = `workbench <command> [arguments]    (JSON output except help and s
   suggest ID                         Run or resume repository discovery
   attach ID REPO_ID [REPO_ID ...]    Create selected Git worktrees from HEAD
   session ID                         Launch or attach the named herdr session
-  prepare-session ID                 Set up the item's herdr panes without attaching
+  prepare-session ID                 Set up the item's herdr spaces without attaching
   archive ID | restore ID            Hide or restore the item without deleting files`
 
 async function main([command, arg, ...rest]) {

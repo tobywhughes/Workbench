@@ -16,17 +16,19 @@ const errors = []
 let session
 let app
 
-function checkPanes(item) {
-  const { panes } = JSON.parse(execFileSync(herdr, ['--session', session, 'pane', 'list'], {
+function checkSpaces(item) {
+  const { workspaces, panes } = JSON.parse(execFileSync(herdr, ['--session', session, 'api', 'snapshot'], {
     env, encoding: 'utf8', timeout: 5000
-  })).result
+  })).result.snapshot
   const expected = [{ name: 'coordinator', path: join(env.WORKBENCH_HOME, 'worktrees', item.id) }, ...item.trees]
+  assert.equal(workspaces.length, expected.length)
   assert.equal(panes.length, expected.length)
   for (const { name, path } of expected) {
-    assert.ok(panes.some(p => p.label === name && relative(p.cwd, path) === ''), name + ' at ' + path)
+    const space = workspaces.find(w => w.label === name)
+    assert.ok(space && panes.some(p => p.workspace_id === space.workspace_id && relative(p.cwd, path) === ''),
+      name + ' at ' + path)
   }
-  assert.equal(new Set(panes.map(p => p.tab_id)).size, 1)
-  return panes
+  return workspaces.map(w => ({ ...w, terminal_id: panes.find(p => p.workspace_id === w.workspace_id).terminal_id }))
 }
 
 try {
@@ -57,7 +59,7 @@ try {
     session = empty.session
     await button('Open terminal').click()
     await page.getByText('herdr · ' + session).waitFor()
-    assert.ok(checkPanes(empty)[0].focused)
+    assert.ok(checkSpaces(empty)[0].focused)
     await button('Orchestrator').click()
   }
   await button('Create worktree (1)').click()
@@ -69,7 +71,7 @@ try {
   if (testHerdr) {
     await page.getByText('herdr · ' + session).waitFor()
     await page.waitForFunction(() => document.querySelector('.xterm-rows')?.textContent.includes('checkout'))
-    assert.equal(checkPanes(item).find(p => p.focused)?.label, 'coordinator')
+    assert.equal(checkSpaces(item).find(p => p.focused)?.label, 'coordinator')
   } else {
     await page.getByLabel('Terminal target').selectOption(item.trees[0].id)
     await page.getByText('Local shell', { exact: true }).last().waitFor()
@@ -82,7 +84,8 @@ try {
   }
   await page.keyboard.type('echo WORKBENCH_OK')
   await page.keyboard.press('Enter')
-  await page.waitForFunction(() => document.querySelector('.xterm-rows')?.textContent.split('WORKBENCH_OK').length >= 3)
+  await page.waitForFunction(() => [...document.querySelectorAll('.xterm-rows > div')]
+    .some(row => row.textContent.split('│').at(-1).trim() === 'WORKBENCH_OK'))
   await snap('terminal')
   await button('Orchestrator').click()
   if (testHerdr) {
@@ -91,7 +94,7 @@ try {
     await page.getByText('All registered repositories have worktrees.').waitFor()
     const updated = wb('show', item.id)
     assert.equal(updated.trees.length, 2)
-    const ids = () => checkPanes(updated).map(p => p.terminal_id).sort()
+    const ids = () => checkSpaces(updated).map(p => p.terminal_id).sort()
     const before = ids()
     assert.equal(wb('prepare-session', item.id).cwd, updated.directory)
     await button('Open terminal').click()

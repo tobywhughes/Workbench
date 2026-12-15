@@ -13,7 +13,7 @@ npm start
 
 Open **Repositories** and add a trusted local Git repository with at least one commit. Describe the work and press Enter. Review the matches in **Orchestrator**, create the selected worktrees, then open **Terminal**.
 
-Each new herdr session starts with a focused `coordinator` pane in `~/.workbench/worktrees/<item-id>/` and one pane per checkout on the right. Each checkout pane uses the repository name and starts in its worktree. Reopening from the desktop or `workbench session ITEM_ID` keeps existing shells and adds missing panes. Use the terminal picker for a local shell in a single checkout.
+Each new herdr session starts with a focused `coordinator` space in `~/.workbench/worktrees/<item-id>/` and one separate space per checkout. Each checkout space uses the repository name and starts in its worktree. Reopening from the desktop or `workbench session ITEM_ID` keeps existing shells and adds missing spaces. Use the terminal picker for a local shell in a single checkout.
 
 Set `WORKBENCH_HERDR` to an absolute executable path or `off` to force local shells. By default Workbench checks PATH and then an optional portable executable in `.workbench/herdr/` in this checkout. The portable copy is ignored by Git. The first Electron launch may download its runtime.
 

@@ -14,7 +14,7 @@ function client(session, cwd) {
     if (status === 0) return JSON.parse(stdout).result
     let failure
     try { failure = JSON.parse(stderr).error } catch { /* Older CLIs print plain text. */ }
-    if (failure?.code === 'server_not_running' && args[0] === 'pane' && args[1] === 'list') return null
+    if (failure?.code === 'server_not_running' && args[0] === 'api' && args[1] === 'snapshot') return null
     throw Error(failure?.message || stderr.trim() || 'herdr command failed: ' + args.join(' '))
   }
 }
@@ -31,8 +31,8 @@ async function startServer(session, cwd, run) {
   do {
     await delay(75)
     if (failure) throw failure
-    const result = run('pane', 'list')
-    if (result) return result.panes
+    const result = run('api', 'snapshot')
+    if (result) return result.snapshot
   } while (Date.now() < deadline)
   throw Error('Timed out starting herdr session ' + session)
 }
@@ -41,45 +41,49 @@ function inDirectory(pane, cwd) {
   return pane.cwd && relative(cwd, pane.cwd) === ''
 }
 
-export function ensurePanes({ session, directory, trees }, panes, run) {
-  const checkout = pane => trees.find(tree => inDirectory(pane, tree.path))
-  const rename = (pane, name) => run('pane', 'rename', pane.pane_id, name).pane
-  const split = (pane, direction, ratio, cwd, focus = false) =>
-    run('pane', 'split', pane.pane_id, '--direction', direction, '--ratio', String(ratio),
-      '--cwd', cwd, focus ? '--focus' : '--no-focus').pane
-
-  let main = panes.find(p => p.label === 'coordinator' && inDirectory(p, directory))
-    ?? panes.find(p => p.label === 'coordinator' && checkout(p)?.name !== 'coordinator')
-    ?? panes.find(p => !p.label && inDirectory(p, directory))
-  if (!main) {
-    // Earlier Workbench sessions opened directly in the first checkout. Keep that shell alive.
-    const existing = panes.find(checkout)
-    main = existing
-      ? split(existing, 'right', 0.5, directory, true)
-      : run('workspace', 'create', '--cwd', directory, '--label', session, '--focus').root_pane
-  }
-  if (main.label !== 'coordinator') main = rename(main, 'coordinator')
-
-  const available = panes.filter(p => p.tab_id === main.tab_id && p.pane_id !== main.pane_id)
-  const missing = []
-  let last
-  for (const tree of trees) {
-    // A shell may have changed directory. Prefer the original checkout, then the pane label.
-    const pane = available.find(p => p.label === tree.name && inDirectory(p, tree.path))
-      ?? available.find(p => !p.label && inDirectory(p, tree.path))
-      ?? available.find(p => p.label === tree.name && checkout(p)?.name !== tree.name)
-    if (!pane) {
-      missing.push(tree)
-      continue
+function migratePanes({ session, directory, trees }, { workspaces, panes }, run) {
+  // The old layout put all the shells in one workspace named after the session.
+  // Move those shells intact. Rename the original last so an interrupted move can resume.
+  const legacy = workspaces.find(w => w.label === session &&
+    panes.some(p => p.workspace_id === w.workspace_id && p.label === 'coordinator'))
+  if (legacy) {
+    const remaining = panes.filter(p => p.workspace_id === legacy.workspace_id)
+    const main = remaining.find(p => p.label === 'coordinator' && inDirectory(p, directory))
+      ?? remaining.find(p => p.label === 'coordinator')
+    for (const tree of trees) {
+      const matches = remaining.filter(p => p !== main && p.tab_id === main.tab_id && p.label === tree.name)
+      const pane = matches.find(p => inDirectory(p, tree.path)) ?? matches[0]
+      if (!pane) continue
+      run('pane', 'move', pane.pane_id, '--new-workspace', '--label', tree.name, '--no-focus')
+      remaining.splice(remaining.indexOf(pane), 1)
     }
-    available.splice(available.indexOf(pane), 1)
-    last = pane.label ? pane : rename(pane, tree.name)
+    run('workspace', 'rename', legacy.workspace_id, 'coordinator')
+    return true
   }
-  for (const [i, tree] of missing.entries()) {
-    const pane = last
-      ? split(last, 'down', 1 / (missing.length - i + 1), tree.path)
-      : split(main, 'right', 0.5, tree.path)
-    last = rename(pane, tree.name)
+  return false
+}
+
+export function ensureSpaces(item, snapshot, run) {
+  if (migratePanes(item, snapshot, run)) snapshot = run('api', 'snapshot').snapshot
+  const coordinator = { name: 'coordinator', path: item.directory }
+  const targets = [coordinator, ...item.trees]
+  const available = [...snapshot.workspaces]
+  const contains = (space, path) =>
+    snapshot.panes.some(p => p.workspace_id === space.workspace_id && inDirectory(p, path))
+
+  // Reserve exact matches first, so two repos with the same basename stay distinct.
+  const missing = targets.filter(target => {
+    const index = available.findIndex(w => w.label === target.name && contains(w, target.path))
+    if (index < 0) return true
+    available.splice(index, 1)
+    return false
+  })
+  for (const target of missing) {
+    // A running shell may have changed directories since launch.
+    const index = available.findIndex(w => w.label === target.name)
+    if (index >= 0) available.splice(index, 1)
+    else run('workspace', 'create', '--cwd', target.path, '--label', target.name,
+      target === coordinator ? '--focus' : '--no-focus')
   }
 }
 
@@ -87,7 +91,7 @@ export async function prepareSession(item, home) {
   if (!herdr) throw Error('Install herdr on PATH or set WORKBENCH_HERDR to its absolute path.')
   const { session, directory: cwd } = item
   mkdirSync(cwd, { recursive: true })
-  // A desktop and CLI launch can race between listing and splitting. A per-item
+  // A desktop and CLI launch can race between listing and creating spaces. A per-item
   // SQLite lock covers startup too, without blocking writes to the catalog.
   const state = join(home, 'flows', item.id)
   mkdirSync(state, { recursive: true })
@@ -95,8 +99,8 @@ export async function prepareSession(item, home) {
   try {
     lock.exec('BEGIN IMMEDIATE')
     const run = client(session, cwd)
-    const panes = run('pane', 'list')?.panes ?? await startServer(session, cwd, run)
-    ensurePanes(item, panes, run)
+    const snapshot = run('api', 'snapshot')?.snapshot ?? await startServer(session, cwd, run)
+    ensureSpaces(item, snapshot, run)
     return { session, cwd }
   } finally {
     lock.close()

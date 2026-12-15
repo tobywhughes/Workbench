@@ -18,12 +18,12 @@ The default state directory is `~/.workbench`. Set `WORKBENCH_HOME` to the same 
 
 - `workbench.sqlite` contains items, registered sources, proposals and linked trees.
 - `flows/<item>/discovery.sqlite` contains the pi durable task history. The adjacent scheduler database serializes writers per item.
-- `flows/<item>/herdr.sqlite` provides a per-item lock so simultaneous desktop and CLI launches can share one pane layout.
+- `flows/<item>/herdr.sqlite` provides a per-item lock so simultaneous desktop and CLI launches can share one set of spaces.
 - `worktrees/<item>/<name>-<suffix>` contains actual checkouts. Each source gets a branch named `workbench/<item>` from its HEAD.
 
 Git owns the checkouts and herdr owns its server state. Back up local data accordingly. Deleting this directory can discard uncommitted work.
 
-Both the desktop and `workbench session` use the CLI's session setup. It starts a named headless server if necessary, creates the coordinator and fills in missing worktree panes before attaching the interactive client. The desktop calls `workbench prepare-session ID` for this step so it can run the client in its own PTY.
+Both the desktop and `workbench session` use the CLI's session setup. It starts a named headless server if necessary, creates the coordinator space and fills in missing worktree spaces before attaching the interactive client. The desktop calls `workbench prepare-session ID` for this step so it can run the client in its own PTY.
 
 ## Failure handling
 

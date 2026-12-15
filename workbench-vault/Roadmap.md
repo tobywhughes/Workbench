@@ -7,10 +7,10 @@
 - [x] Review proposals and create isolated Git worktrees.
 - [x] Open named herdr sessions and local shells.
 - [x] Make the CLI usable from agent skills.
+- [x] Open a coordinator space and a separate herdr space for each checkout.
 
 ## Next experiments
 
-- [ ] Map additional worktrees to herdr workspaces. Reconnect without duplicating panes and respect manually changed layouts.
 - [ ] Surface agent states and pending questions in the sidebar. Determine how to handle stale or disconnected sessions.
 - [ ] Evaluate repository recall with a small set of real multi-repo descriptions. Compare explicit aliases and optional model-assisted ranking against [[Repository discovery]].
 - [ ] Detect moved or missing checkouts and offer repair. Require a dirty-tree check before any cleanup flow.

@@ -1,60 +1,51 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { join, resolve } from 'node:path'
-import { ensurePanes } from '../workbench-cli/session.mjs'
+import { ensureSpaces } from '../workbench-cli/session.mjs'
 
 const directory = resolve('worktrees', 'wb-test')
 const trees = ['api service', 'docs', 'ui'].map(name => ({ name, path: join(directory, name + '-abc123') }))
 const item = { directory, session: 'wb-test', trees }
 
-function layout() {
-  const panes = []
-  const run = (type, action, ...args) => {
-    const option = key => args[args.indexOf(key) + 1]
-    if (action === 'rename') {
-      const pane = panes.find(p => p.pane_id === args[0])
-      pane.label = args[1]
-      return { pane }
-    }
-    const pane = { pane_id: String(panes.length), tab_id: 't1', cwd: option('--cwd') }
-    if (type === 'workspace' && action === 'create') {
-      panes.push(pane)
-      return { root_pane: pane }
-    }
-    assert.equal(action, 'split')
-    panes.push({ ...pane, parent: args[0], direction: option('--direction'), focus: args.at(-1) })
-    return { pane }
-  }
-  return { panes, run }
-}
-
-test('a new session keeps the coordinator focused and stacks checkout panes beside it', () => {
-  const { panes, run } = layout()
-  ensurePanes(item, [], run)
-  assert.deepEqual(panes.map(p => [p.label, p.cwd]), [
-    ['coordinator', directory], ...trees.map(t => [t.name, t.path])
+test('a fresh session focuses coordinator and creates a space at each checkout', () => {
+  const calls = []
+  ensureSpaces(item, { workspaces: [], panes: [] }, (...args) => calls.push(args))
+  assert.deepEqual(calls, [
+    ['workspace', 'create', '--cwd', directory, '--label', 'coordinator', '--focus'],
+    ...trees.map(t => ['workspace', 'create', '--cwd', t.path, '--label', t.name, '--no-focus'])
   ])
-  assert.deepEqual(panes.slice(1).map(p => [p.parent, p.direction, p.focus]), [
-    ['0', 'right', '--no-focus'], ['1', 'down', '--no-focus'], ['2', 'down', '--no-focus']
-  ])
-  panes[0].cwd = panes[1].cwd = resolve('another directory')
-  ensurePanes(item, panes, () => assert.fail('reopening should reuse the running shells'))
 })
 
-test('an existing unnamed checkout is reused and unrelated panes are left alone', () => {
-  const { panes, run } = layout()
-  panes.push({ pane_id: '0', tab_id: 't1', cwd: trees[0].path },
-    { pane_id: '1', tab_id: 't2', cwd: trees[1].path, label: 'scratch' })
-  ensurePanes(item, [...panes], run)
-  assert.deepEqual(panes.map(p => p.label), ['api service', 'scratch', 'coordinator', 'docs', 'ui'])
-  assert.equal(panes[2].focus, '--focus')
-})
-
-test('same-name checkouts are matched by path when restoring a closed pane', () => {
-  const { panes, run } = layout()
+test('reuse spaces after cd and restore only the missing same-name checkout', () => {
   const pair = [trees[1], { name: 'docs', path: join(directory, 'docs-def456') }]
-  panes.push({ pane_id: '0', tab_id: 't1', cwd: directory, label: 'coordinator' },
-    { pane_id: '1', tab_id: 't1', cwd: pair[1].path, label: 'docs' })
-  ensurePanes({ ...item, trees: pair }, [...panes], run)
-  assert.deepEqual(panes.map(p => p.cwd), [directory, pair[1].path, pair[0].path])
+  const calls = []
+  ensureSpaces({ ...item, trees: pair }, {
+    workspaces: [{ workspace_id: 'a', label: 'coordinator' }, { workspace_id: 'b', label: 'docs' }],
+    panes: [{ workspace_id: 'a', cwd: resolve('elsewhere') }, { workspace_id: 'b', cwd: pair[1].path }]
+  }, (...args) => calls.push(args))
+  assert.deepEqual(calls, [['workspace', 'create', '--cwd', pair[0].path, '--label', 'docs', '--no-focus']])
+})
+
+test('move old checkout panes into spaces without replacing shells or moving custom panes', () => {
+  const old = { workspace_id: 'a', tab_id: 'a:1' }
+  const calls = []
+  ensureSpaces({ ...item, trees: [trees[1]] }, {
+    workspaces: [{ workspace_id: 'a', label: item.session }],
+    panes: [
+      { ...old, pane_id: '1', label: 'coordinator', cwd: directory },
+      { ...old, pane_id: '2', label: 'docs', cwd: trees[1].path },
+      { ...old, pane_id: '3', label: 'scratch' }
+    ]
+  }, (...args) => {
+    calls.push(args)
+    if (args[0] === 'api') return { snapshot: {
+      workspaces: [{ workspace_id: 'a', label: 'coordinator' }, { workspace_id: 'b', label: 'docs' }],
+      panes: []
+    } }
+  })
+  assert.deepEqual(calls, [
+    ['pane', 'move', '2', '--new-workspace', '--label', 'docs', '--no-focus'],
+    ['workspace', 'rename', 'a', 'coordinator'],
+    ['api', 'snapshot']
+  ])
 })
