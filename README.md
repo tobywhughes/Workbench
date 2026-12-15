@@ -17,6 +17,16 @@ Each new herdr session starts with a focused `coordinator` space in `~/.workbenc
 
 Set `WORKBENCH_HERDR` to an absolute executable path or `off` to force local shells. By default Workbench checks PATH and then an optional portable executable in `.workbench/herdr/` in this checkout. The portable copy is ignored by Git. The first Electron launch may download its runtime.
 
+## Orchestrator model
+
+Open **Settings → Orchestrator**, choose a Pi provider and model, then **Save**. This Workbench preference applies to future repository discovery across all work items in the same data directory. Use **Run again** to refresh an existing proposal. It leaves Pi's default model unchanged.
+
+Workbench uses Pi's model runtime and agent directory (`~/.pi/agent` or `PI_CODING_AGENT_DIR`). It uses Pi logins, provider environment variables, cached catalogs and custom `models.json` endpoints. Sign in with `/login` in Pi, then refresh the provider list. Restart Workbench after changing environment variables. Workbench does not load Pi agent extensions.
+
+**Local matching** is the offline default. With a model selected, discovery sends the description, registered repository names and hints to that provider. Hints may include package metadata. Workbench omits checkout paths and file contents. Review suggestions before creating worktrees.
+
+The CLI shares the same setting. Use `workbench models` to list available choices, `workbench model` to inspect the selection, `workbench model PROVIDER MODEL_ID` to change it and `workbench model local` to return to offline matching.
+
 ## Desktop development
 
 Run `npm run dev` from the monorepo root. Save your edits, then press **r** in the terminal that launched Workbench to restart Electron. No Enter key is needed. Press **q** or **Ctrl+C** to quit. These shortcuts leave the app's embedded terminal free for normal typing.
@@ -50,7 +60,7 @@ Replace the IDs with the JSON values from the earlier commands. Use `list`, `sho
 | [workbench-skills](workbench-skills/) | Installable agent skills |
 | [workbench-vault](workbench-vault/Home.md) | Open this folder as an Obsidian vault |
 
-Repository matching runs locally without credentials. It uses names, package metadata and optional registration keywords. It never creates worktrees without a separate attach action. See [the flow design](workbench-vault/Repository%20discovery.md).
+Repository discovery never creates worktrees without a separate attach action. See [the flow design](workbench-vault/Repository%20discovery.md).
 
 ## Agent skills
 

@@ -10,6 +10,8 @@ const usage = `workbench <command> [arguments]    (JSON output except help and s
   list | show ID                     Inspect items, proposals and worktrees
   register PATH ["keywords"]         Register a local Git repo or update its hints
   repos                              List registered repositories
+  models                             List available Pi orchestrator models
+  model [PROVIDER MODEL_ID | local]  Show or change the Workbench model
   suggest ID                         Run or resume repository discovery
   attach ID REPO_ID [REPO_ID ...]    Create selected Git worktrees from HEAD
   session ID                         Launch or attach the named herdr session
@@ -23,6 +25,18 @@ async function main([command, arg, ...rest]) {
     case 'show': return store.show(arg)
     case 'create': return store.create([arg, ...rest].join(' '))
     case 'repos': return store.repos()
+    case 'models':
+    case 'model': {
+      if (command === 'model' && arg === undefined) return store.settings()
+      if (command === 'model' && arg === 'local' && !rest.length) return store.setModel(null)
+      const { modelCatalog } = await import('workbench-durable')
+      const catalog = await modelCatalog()
+      if (command === 'models') return { ...store.settings(), ...catalog }
+      if (rest.length !== 1 || !catalog.models.some(m => m.provider === arg && m.modelId === rest[0])) {
+        throw Error('Unavailable Pi model. Run workbench models to see available choices.')
+      }
+      return store.setModel({ provider: arg, modelId: rest[0] })
+    }
     case 'register': return store.register(arg, rest.join(' '))
     case 'archive': case 'restore': return store.archive(arg, command === 'archive')
     case 'attach': return store.attach(arg, rest)
@@ -30,7 +44,7 @@ async function main([command, arg, ...rest]) {
     case 'suggest': {
       const { id } = store.show(arg)
       const { suggest } = await import('workbench-durable')
-      await suggest({ home: store.home, id, cli: import.meta.filename })
+      await suggest({ home: store.home, id, cli: import.meta.filename, ...store.settings() })
       return store.show(id)
     }
     case 'prepare-session':

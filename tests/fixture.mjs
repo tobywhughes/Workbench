@@ -6,6 +6,8 @@ import { join, resolve } from 'node:path'
 export function fixture() {
   const dir = mkdtempSync(join(tmpdir(), 'workbench-'))
   const env = { ...process.env, WORKBENCH_HOME: join(dir, 'data'), NODE_NO_WARNINGS: '1' }
+  env.PI_CODING_AGENT_DIR = join(dir, 'pi')
+  mkdirSync(env.PI_CODING_AGENT_DIR)
   const git = (cwd, ...args) => execFileSync('git', args, { cwd, env, encoding: 'utf8', windowsHide: true }).trim()
   function repo(name, description) {
     const path = join(dir, name)

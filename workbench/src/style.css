@@ -138,6 +138,14 @@ dialog {
 dialog::backdrop { background: #121220aa }
 .dialog-body { padding: 20px 25px; overflow-wrap: anywhere }
 .dialog-body > .row:first-child { margin-bottom: 16px }
+.model-settings { background: var(--editor); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px 16px }
+.model-settings .row > svg { width: 18px; color: var(--lavender) }
+.model-settings label { display: grid; gap: 6px; margin: 10px 0; color: var(--sub); font-size: 13px }
+.model-settings select {
+  width: 100%; min-width: 0; background: var(--mantle); color: var(--text); cursor: pointer;
+  border: 1px solid var(--edge); border-radius: 6px; padding: 9px;
+}
+.model-settings .row:last-child { margin-top: 14px }
 .dialog-body > button, .actions { margin-top: 18px }
 .dialog-body > button.item { margin-top: 2px }
 input[type=search] { background: var(--mantle); padding: 12px; border-radius: 7px; width: 100%; margin-bottom: 14px }

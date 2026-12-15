@@ -78,6 +78,12 @@ async function openTerminal(event, id, repo, cols, rows) {
 }
 
 ipcMain.handle('snapshot', snapshot)
+ipcMain.handle('models', () => wb('models'))
+ipcMain.handle('set-model', (_, model) => {
+  if (model === null) return wb('model', 'local')
+  if (typeof model?.provider !== 'string' || typeof model.modelId !== 'string') throw Error('Invalid model')
+  return wb('model', model.provider, model.modelId)
+})
 ipcMain.handle('register', async event => {
   const { filePaths } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {
     title: 'Register Git repository', properties: ['openDirectory']

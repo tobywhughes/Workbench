@@ -2,7 +2,7 @@ import { _electron as electron } from 'playwright-core'
 import { execFileSync } from 'node:child_process'
 import { resolve, join, relative } from 'node:path'
 import { mkdirSync } from 'node:fs'
-import { rm } from 'node:fs/promises'
+import { rm, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { fixture } from './fixture.mjs'
 import herdr from '../workbench-cli/herdr.cjs'
@@ -113,9 +113,27 @@ try {
   await page.getByRole('searchbox').fill('refunds')
   await page.getByRole('dialog').getByText(item.title).click()
   await button('Open terminal').waitFor()
+  await writeFile(join(env.PI_CODING_AGENT_DIR, 'models.json'), JSON.stringify({
+    providers: { 'test-provider': { baseUrl: 'http://127.0.0.1:1/v1', api: 'openai-completions',
+      apiKey: 'test', models: [{ id: 'rank', name: 'Repository ranker' }] } }
+  }))
   await button('Settings').click()
   await page.getByRole('dialog').getByText('Eventide Flat', { exact: true }).waitFor()
+  const provider = page.getByRole('combobox', { name: 'Provider' })
+  const picker = page.getByRole('combobox', { name: 'Orchestrator model' })
+  await provider.selectOption('test-provider')
+  await picker.selectOption('rank')
+  await button('Save').click()
+  await page.getByText('Saved for all work items').waitFor()
+  await button('Close').click()
+  await button('Settings').click()
+  await picker.waitFor()
+  assert.equal(await picker.inputValue(), 'rank')
   await snap('settings')
+  await provider.selectOption('')
+  await button('Save').click()
+  await page.getByText('Local matching enabled').waitFor()
+  assert.equal(wb('model').model, null)
   assert.deepEqual(errors, [])
 } catch (error) {
   const page = app?.windows()[0]

@@ -9,6 +9,9 @@ export const home = resolve(process.env.WORKBENCH_HOME || join(homedir(), '.work
 mkdirSync(home, { recursive: true, mode: 0o700 })
 const db = new DatabaseSync(join(home, 'workbench.sqlite'), { timeout: 5000 })
 db.exec(`
+  CREATE TABLE IF NOT EXISTS orchestrator (
+    singleton INTEGER PRIMARY KEY CHECK(singleton=1), provider TEXT NOT NULL, modelId TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS repos (
     id TEXT PRIMARY KEY, name TEXT NOT NULL, path TEXT UNIQUE NOT NULL, hints TEXT NOT NULL
   );
@@ -22,6 +25,17 @@ db.exec(`
   );
 `)
 const uid = () => randomUUID().slice(0, 12).replace('-', '')
+
+export function settings() {
+  return { model: db.prepare('SELECT provider, modelId FROM orchestrator').get() ?? null }
+}
+
+export function setModel(model) {
+  if (model) db.prepare('INSERT OR REPLACE INTO orchestrator VALUES (1, ?, ?)').run(model.provider, model.modelId)
+  else db.exec('DELETE FROM orchestrator')
+  return settings()
+}
+
 const git = (cwd, ...args) => execFileSync('git', ['-C', cwd, ...args], {
   encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']
 }).trim()

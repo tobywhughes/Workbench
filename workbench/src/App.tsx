@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { Artwork, Mark } from './Artwork'
 import { Console } from './Terminal'
+import { ModelSettings } from './ModelSettings'
 
 const api = window.workbench
 const starters = [
@@ -66,7 +67,7 @@ function Plan({ item, repos, busy, run, openCatalog, terminal }: {
         <button disabled={!!busy || !remaining.length} onClick={refresh}><RefreshCw/>Run again</button>
       </div>
       <p>{!remaining.length ? (repos.length ? 'All registered repositories have worktrees.' : 'Add a local Git repository to start matching.')
-        : busy === 'Matching repositories' ? 'Checking repository names and keywords…'
+        : busy === 'Matching repositories' ? 'Reviewing registered repositories…'
         : !item.proposal ? 'Run discovery or select repositories manually.'
         : !item.proposal.some(m => remaining.some(r => r.id === m.id)) ? 'No new matches. Choose repositories manually or add another.'
         : 'Review the suggested repositories before creating worktrees.'}</p>
@@ -76,7 +77,7 @@ function Plan({ item, repos, busy, run, openCatalog, terminal }: {
           <input type="checkbox" checked={selected.includes(repo.id)} disabled={!!busy}
             onChange={e => setChoice(e.target.checked ? [...selected, repo.id] : selected.filter(id => id !== repo.id))}/>
           <FolderGit2/><div className="grow"><strong>{repo.name}</strong><small className="ellipsis" title={repo.path}>{repo.path}</small></div>
-          {match && <span className="match">Matched {match.terms.join(', ')}</span>}
+          {match && <span className="match">{match.reason ?? 'Matched ' + match.terms.join(', ')}</span>}
         </label>
       })}
       <div className="row actions">
@@ -239,10 +240,10 @@ export function App() {
           <button className="primary" onClick={close}><Check/>Done</button>
         </div>
       </> : modal === 'Settings' ? <>
+        <ModelSettings/>
         <div className="entry"><Box/><div><strong>Eventide Flat</strong><small>Workspace theme</small></div></div>
         <div className="entry"><SquareTerminal/><div><strong>{herdr ? 'herdr available' : 'Using the local shell'}</strong>
           <small>{herdr ? 'Opening an item terminal launches its named session.' : 'Install the herdr CLI on PATH and restart Workbench to enable persistent sessions.'}</small></div></div>
-        <div className="entry"><Workflow/><div><strong>Local matching</strong><small>Pi durable uses repository names and keywords. No model key required.</small></div></div>
         <button onClick={catalog}><FolderGit2/>Manage repositories <ArrowRight/></button>
       </> : <>
         <input autoFocus type="search" placeholder="Search descriptions and IDs" value={query} onChange={e => search(e.target.value)}/>

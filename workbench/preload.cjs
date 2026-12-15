@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron')
 const invoke = channel => (...args) => ipcRenderer.invoke(channel, ...args)
 contextBridge.exposeInMainWorld('workbench', {
+  models: invoke('models'), setModel: invoke('set-model'),
   snapshot: invoke('snapshot'), register: invoke('register'), create: invoke('create'),
   suggest: invoke('suggest'), attach: invoke('attach'), archive: invoke('archive'),
   reveal: invoke('reveal'), terminal: invoke('terminal'),

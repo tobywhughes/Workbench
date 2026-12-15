@@ -8,6 +8,8 @@ import { createModels } from '@earendil-works/pi-ai/models'
 import { createRegistry, defineDoc, defineExtension, defineTask, Harness } from '@earendil-works/pi-durable'
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node'
 import { matchRepositories } from './match.mjs'
+import { piRuntime, rankWithModel } from './models.mjs'
+export { modelCatalog } from './models.mjs'
 
 const run = promisify(execFile)
 const Current = defineDoc({
@@ -15,7 +17,7 @@ const Current = defineDoc({
   history: 'latest', fork: 'initial', initial: () => ({ id: null }), checkpointWhen: () => true
 })
 
-function discovery(cli) {
+function discovery(cli, models, model) {
   async function tool(...args) {
     const { stdout } = await run(process.execPath, [cli, ...args], {
       windowsHide: true, maxBuffer: 8 * 1024 * 1024
@@ -30,12 +32,24 @@ function discovery(cli) {
         const item = await tool('show', task.input)
         const repos = await tool('repos')
         await runtime.commit(() => ({
-          status: 'running', checkpoint: { phase: 'rank', description: item.description, repos }
+          status: 'running', checkpoint: { phase: 'rank', description: item.description, repos, model }
         }), ctx)
       },
       async rank(task, runtime, ctx) {
-        const { description, repos } = task.state.checkpoint
-        const matches = matchRepositories(description, repos)
+        const { description, repos, model: selected } = task.state.checkpoint
+        let matches
+        try {
+          if (selected && (selected.provider !== model?.provider || selected.modelId !== model?.modelId)) {
+            throw Error('The orchestrator model changed during discovery. Run again to use the new setting.')
+          }
+          matches = selected ? await rankWithModel(models, selected, description, repos)
+            : matchRepositories(description, repos)
+        } catch (error) {
+          await runtime.commit(() => ({
+            status: 'terminal', outcome: { status: 'failed', error: { message: error.message } }
+          }), ctx)
+          return
+        }
         await runtime.commit(() => ({ status: 'running', checkpoint: { phase: 'save', matches } }), ctx)
       },
       async save(task, runtime, ctx) {
@@ -52,7 +66,7 @@ function discovery(cli) {
   })
 }
 
-export async function suggest({ home, id, cli }) {
+export async function suggest({ home, id, cli, model = null }) {
   const dir = join(home, 'flows', id)
   mkdirSync(dir, { recursive: true })
   // One scheduler per work item. A process exit releases the SQLite lock.
@@ -61,10 +75,11 @@ export async function suggest({ home, id, cli }) {
   try {
     lock.exec('BEGIN IMMEDIATE')
     const registry = createRegistry()
-    const flow = discovery(cli)
+    const models = model ? await piRuntime() : createModels()
+    const flow = discovery(cli, models, model)
     registry.install(defineExtension({ name: 'workbench', tasks: [flow] }))
     const storage = await openNodeSqliteStorage(join(dir, 'discovery.sqlite'))
-    harness = await Harness.open(storage, { registry, models: createModels() }, context)
+    harness = await Harness.open(storage, { registry, models }, context)
     const root = await harness.root(context)
     const taskId = await root.commit(async tx => {
       const current = await tx.doc(Current, root.id)
