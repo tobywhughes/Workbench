@@ -17,6 +17,14 @@ Each new herdr session starts with a focused `coordinator` pane in `~/.workbench
 
 Set `WORKBENCH_HERDR` to an absolute executable path or `off` to force local shells. By default Workbench checks PATH and then an optional portable executable in `.workbench/herdr/` in this checkout. The portable copy is ignored by Git. The first Electron launch may download its runtime.
 
+## Desktop development
+
+Run `npm run dev` from the monorepo root. Save your edits, then press **r** in the terminal that launched Workbench to restart Electron. No Enter key is needed. Press **q** or **Ctrl+C** to quit. These shortcuts leave the app's embedded terminal free for normal typing.
+
+For automatic updates, run `npm run dev:hot`. Vite refreshes React components and styles on save. Changes to the Electron main process, preload, terminal worker, herdr executable lookup or color palette restart Electron. **r** also works in this mode.
+
+A full restart clears unsent drafts and ends local shells. Named herdr sessions persist. `npm start` builds and runs the desktop without a development server.
+
 ## CLI
 
 Run from the root with `npm run --silent wb --` or use `node /absolute/path/to/Workbench/workbench-cli/bin.mjs` from elsewhere. The npm workspace exposes a `workbench` bin. To put it on PATH for other tools, run `npm link --workspace workbench-cli` after installation.

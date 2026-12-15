@@ -5,7 +5,9 @@
   "name": "workbench",
   "main": "main.cjs",
   "scripts": {
-    "build": "node build.mjs",
+    "build": "vite build",
+    "dev": "node dev.mjs",
+    "dev:hot": "node dev.mjs --hot",
     "start": "electron ."
   },
   "dependencies": {
@@ -21,7 +23,8 @@
   "devDependencies": {
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "electron": "45.7.0",
-    "esbuild": "^0.28.2"
+    "vite": "^8.4.3"
   }
 }

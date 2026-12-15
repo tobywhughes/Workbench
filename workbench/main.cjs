@@ -5,6 +5,7 @@ const { promisify } = require('node:util')
 const { homedir } = require('node:os')
 const herdrPath = require('../workbench-cli/herdr.cjs')
 const palette = require('./eventide-flat.json')
+const devPort = !app.isPackaged && process.send && process.env.WORKBENCH_DEV_PORT
 
 const node = process.env.npm_node_execpath || 'node'
 const cli = join(__dirname, '..', 'workbench-cli', 'bin.mjs')
@@ -119,8 +120,15 @@ function launch() {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', event => event.preventDefault())
   win.webContents.on('will-attach-webview', event => event.preventDefault())
-  win.on('closed', () => { for (const id of terminals.keys()) closeTerminal(id) })
-  win.loadFile(join(__dirname, 'dist', 'index.html'))
+  const closeTerminals = () => { for (const id of terminals.keys()) closeTerminal(id) }
+  win.on('closed', closeTerminals)
+  win.webContents.on('did-start-loading', closeTerminals)
+  if (devPort && /^\d+$/.test(devPort)) win.loadURL('http://127.0.0.1:' + devPort)
+  else win.loadFile(join(__dirname, 'dist', 'index.html'))
+}
+if (devPort) {
+  process.on('message', message => { if (message === 'quit') app.quit() })
+  process.on('disconnect', () => app.quit())
 }
 app.whenReady().then(launch)
 app.on('window-all-closed', () => app.quit())
