@@ -9,8 +9,11 @@ type ModelChoice = { provider: string; modelId: string }
 type ModelCatalog = { model: ModelChoice | null; models: (ModelChoice & { name: string })[]; warning: string | null }
 type Snapshot = { items: Item[]; repos: Repo[]; herdr: boolean }
 type TerminalInfo = { session: string; cwd: string }
+type ActivityEntry = { seq: number; time: number; kind: string; message: string }
 interface Window {
   workbench: {
+    activity(id: string): Promise<ActivityEntry[]>
+    onActivity(callback: (id: string, entry: ActivityEntry) => void): () => void
     models(): Promise<ModelCatalog>
     setModel(model: ModelChoice | null): Promise<{ model: ModelChoice | null }>
     snapshot(): Promise<Snapshot>

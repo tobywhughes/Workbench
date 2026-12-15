@@ -13,6 +13,7 @@ const usage = `workbench <command> [arguments]    (JSON output except help and s
   models                             List available Pi orchestrator models
   model [PROVIDER MODEL_ID | local]  Show or change the Workbench model
   suggest ID                         Run or resume repository discovery
+  activity ID                        Show recent orchestrator events
   attach ID REPO_ID [REPO_ID ...]    Create selected Git worktrees from HEAD
   session ID                         Launch or attach the named herdr session
   prepare-session ID                 Set up the item's herdr spaces without attaching
@@ -39,7 +40,7 @@ async function main([command, arg, ...rest]) {
     }
     case 'register': return store.register(arg, rest.join(' '))
     case 'archive': case 'restore': return store.archive(arg, command === 'archive')
-    case 'attach': return store.attach(arg, rest)
+    case 'activity': return store.activity(arg)
     case 'propose': return store.propose(arg, rest[0], rest[1])
     case 'inspect': {
       const repo = store.repos().find(r => r.id === arg)
@@ -47,11 +48,24 @@ async function main([command, arg, ...rest]) {
       const { inspect } = await import('./inspect.mjs')
       return inspect(repo.path, rest)
     }
+    case 'attach':
     case 'suggest': {
       const { id } = store.show(arg)
-      const { suggest } = await import('workbench-durable')
-      await suggest({ home: store.home, id, cli: import.meta.filename, ...store.settings() })
-      return store.show(id)
+      let reported = false
+      const log = (kind, text) => {
+        if (kind === 'error') reported = true
+        const entry = store.record(id, kind, text)
+        if (process.connected) process.send(entry)
+      }
+      try {
+        if (command === 'attach') return store.attach(id, rest, log)
+        const { suggest } = await import('workbench-durable')
+        await suggest({ home: store.home, id, cli: import.meta.filename, ...store.settings(), log })
+        return store.show(id)
+      } catch (error) {
+        if (!reported) log('error', command === 'attach' ? 'Worktree setup failed.' : 'Discovery stopped before saving a proposal.')
+        throw error
+      }
     }
     case 'prepare-session':
     case 'session': {

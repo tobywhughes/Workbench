@@ -25,6 +25,26 @@ async function wb(...args) {
   }
 }
 
+// Stream structured activity independently of the CLI's final JSON and diagnostics.
+async function runWithActivity(sender, command, id, ...args) {
+  const child = fork(cli, [command, id, ...args], {
+    execPath: node, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe', 'ipc']
+  })
+  let diagnostics = ''
+  child.stderr.setEncoding('utf8').on('data', chunk => { diagnostics = (diagnostics + chunk).slice(-4096) })
+  child.on('message', entry => {
+    if (!sender.isDestroyed()) sender.send('activity', id, entry)
+  })
+  await new Promise((resolve, reject) => {
+    child.once('error', reject)
+    child.once('close', code => {
+      if (code === 0) resolve()
+      else reject(Error(diagnostics.replace(/\(node:\d+\) ExperimentalWarning:.*\n.*\n?/g, '').trim() || 'Orchestration failed'))
+    })
+  })
+  return wb('show', id)
+}
+
 async function hasHerdr() {
   if (!herdrPath) return false
   try {
@@ -91,9 +111,10 @@ ipcMain.handle('register', async event => {
   if (filePaths.length) return wb('register', filePaths[0])
 })
 ipcMain.handle('create', (_, description) => wb('create', description))
-ipcMain.handle('suggest', (_, id) => wb('suggest', id))
-ipcMain.handle('attach', async (_, id, ids) => {
-  const item = await wb('attach', id, ...ids)
+ipcMain.handle('activity', (_, id) => wb('activity', id))
+ipcMain.handle('suggest', (event, id) => runWithActivity(event.sender, 'suggest', id))
+ipcMain.handle('attach', async (event, id, ids) => {
+  const item = await runWithActivity(event.sender, 'attach', id, ...ids)
   if (terminals.get(id)?.session) await wb('prepare-session', id)
   return item
 })

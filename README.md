@@ -31,6 +31,8 @@ Workbench uses Pi's model runtime and agent directory (`~/.pi/agent` or `PI_CODI
 
 The review shows suggested repositories preselected. Use **Show all repositories** to add missed matches. Creating worktrees always requires a separate action. The original description stays searchable alongside the generated title.
 
+The **Activity log** at the bottom of Orchestrator shows discovery progress, searches, matching filenames, the model's summary and recommendations, and worktree creation. Click its header to collapse it. Scroll up to pause automatic scrolling and return to the bottom to follow new output. Workbench keeps the latest 200 events per item locally. Read them from the CLI with `workbench activity ITEM_ID`.
+
 The CLI shares the same setting. Use `workbench models` to list available choices, `workbench model` to inspect the selection, `workbench model PROVIDER MODEL_ID` to change it and `workbench model local` to return to offline matching.
 
 ## Desktop development

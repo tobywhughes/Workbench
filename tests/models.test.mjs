@@ -34,7 +34,8 @@ test('Pi provider settings drive durable discovery without exposing credentials 
     for await (const chunk of req) body += chunk
     calls.push({ body, auth: req.headers.authorization })
     const content = JSON.stringify(calls.length === 1 ? { inspect: [0], terms: ['refund'] } :
-      { title: 'Reverse the payment', matches: [{ index, reason: 'Owns refund handling' }] })
+      { title: 'Reverse the payment', summary: 'The billing package supports refunds.',
+        matches: [{ index, reason: 'Owns refund handling' }] })
     res.writeHead(200, { 'Content-Type': 'text/event-stream' })
     const chunk = { id: 'test', model: 'rank', object: 'chat.completion.chunk',
       choices: [{ index: 0, delta: { role: 'assistant', content }, finish_reason: 'stop' }] }
@@ -73,8 +74,17 @@ test('Pi provider settings drive durable discovery without exposing credentials 
   assert.equal(saved.proposal[0].id, source.id)
   assert.equal(saved.proposal[0].reason, 'Owns refund handling')
   assert.deepEqual(saved.trees, [])
+  const history = wb('activity', item.id)
+  assert.deepEqual(history.map(row => row.kind),
+    ['start', 'catalog', 'model', 'search', 'files', 'model', 'title', 'summary', 'match', 'done'])
+  assert.match(history.find(row => row.kind === 'files').message, /package.json/)
+  assert.match(history.find(row => row.kind === 'summary').message, /supports refunds/)
+  assert.match(history.find(row => row.kind === 'match').message, /Owns refund handling/)
+  assert.doesNotMatch(JSON.stringify(history), /private refund implementation|fixture-key|Reverse a transaction/)
+  assert.deepEqual(wb('activity', wb('create', 'Another task').id), [])
   index = 99
   await assert.rejects(suggest(), /invalid repository list/)
+  assert.equal(wb('activity', item.id).at(-1).kind, 'error')
   assert.deepEqual(wb('show', item.id).proposal, saved.proposal)
   assert.equal(wb('model', 'local').model, null)
   assert.deepEqual(wb('suggest', item.id).proposal, [])

@@ -17,7 +17,7 @@ const Current = defineDoc({
   history: 'latest', fork: 'initial', initial: () => ({ id: null }), checkpointWhen: () => true
 })
 
-function discovery(cli, models, model) {
+function discovery(cli, models, model, log) {
   async function tool(...args) {
     const { stdout } = await run(process.execPath, [cli, ...args], {
       windowsHide: true, maxBuffer: 8 * 1024 * 1024
@@ -31,6 +31,7 @@ function discovery(cli, models, model) {
       async inventory(task, runtime, ctx) {
         const item = await tool('show', task.input)
         const repos = await tool('repos')
+        log('catalog', `Found ${repos.length} registered ${repos.length === 1 ? 'repository' : 'repositories'}`)
         await runtime.commit(() => ({
           status: 'running', checkpoint: { phase: 'rank', description: item.description, repos, model }
         }), ctx)
@@ -42,13 +43,21 @@ function discovery(cli, models, model) {
           if (selected && (selected.provider !== model?.provider || selected.modelId !== model?.modelId)) {
             throw Error('The orchestrator model changed during discovery. Run again to use the new setting.')
           }
+          if (selected) log('model', evidence ? 'Evaluating search results' : 'Selecting repositories and drafting a title')
           result = selected ? await rankWithModel(models, selected, description, repos, evidence)
             : { matches: matchRepositories(description, repos) }
         } catch (error) {
+          log('error', error.message)
           await runtime.commit(() => ({
             status: 'terminal', outcome: { status: 'failed', error: { message: error.message } }
           }), ctx)
           return
+        }
+        if (result.title) log('title', result.title)
+        if (result.summary) log('summary', result.summary)
+        for (const match of result.matches ?? []) {
+          const repo = repos.find(r => r.id === match.id)
+          log('match', `${repo.name} · ${match.reason ?? 'Matched ' + match.terms.join(', ')}`)
         }
         const checkpoint = result.inspect
           ? { ...task.state.checkpoint, phase: 'inspect', ...result }
@@ -57,9 +66,16 @@ function discovery(cli, models, model) {
       },
       async inspect(task, runtime, ctx) {
         const { inspect, terms, ...state } = task.state.checkpoint
+        log('search', `${inspect.map(i => state.repos[i].name).join(', ')} · ${terms.join(', ')}`)
         const evidence = await Promise.all(inspect.map(async index => ({
           index, terms, ...await tool('inspect', state.repos[index].id, ...terms)
         })))
+        for (const hit of evidence) {
+          const files = [...new Set([...(hit.filenameMatches ?? []), ...(hit.contentMatches ?? [])])]
+          const output = hit.unavailable ? 'Unavailable' : files.slice(0, 5).join(', ') ||
+            (hit.contentMatches === null ? 'Content search unavailable' : 'No matching files')
+          log('files', `${state.repos[hit.index].name} · ${output}${files.length > 5 ? ' …' : ''}`)
+        }
         await runtime.commit(() => ({ status: 'running', checkpoint: { ...state, phase: 'rank', evidence } }), ctx)
       },
       async save(task, runtime, ctx) {
@@ -76,7 +92,7 @@ function discovery(cli, models, model) {
   })
 }
 
-export async function suggest({ home, id, cli, model = null }) {
+export async function suggest({ home, id, cli, model = null, log = () => {} }) {
   const dir = join(home, 'flows', id)
   mkdirSync(dir, { recursive: true })
   // One scheduler per work item. A process exit releases the SQLite lock.
@@ -84,9 +100,10 @@ export async function suggest({ home, id, cli, model = null }) {
   let harness
   try {
     lock.exec('BEGIN IMMEDIATE')
+    log('start', model ? `${model.provider} / ${model.modelId}` : 'Local keyword matching')
     const registry = createRegistry()
     const models = model ? await piRuntime() : createModels()
-    const flow = discovery(cli, models, model)
+    const flow = discovery(cli, models, model, log)
     registry.install(defineExtension({ name: 'workbench', tasks: [flow] }))
     const storage = await openNodeSqliteStorage(join(dir, 'discovery.sqlite'))
     harness = await Harness.open(storage, { registry, models }, context)
@@ -101,6 +118,8 @@ export async function suggest({ home, id, cli, model = null }) {
     harness.resume()
     const { state: { outcome } } = await harness.waitForTask(taskId, context)
     if (outcome.status !== 'completed') throw Error(outcome.error?.message ?? outcome.status)
+    const count = outcome.result.length
+    log('done', `Saved proposal · ${count} ${count === 1 ? 'match' : 'matches'}`)
     return outcome.result
   } finally {
     try { await harness?.close(context) } finally { lock.close() }

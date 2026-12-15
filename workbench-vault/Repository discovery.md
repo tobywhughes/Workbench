@@ -13,6 +13,10 @@ Use a fixed Pi Durable task. Settings selects offline matching by default or a m
 
 Reopening `suggest ID` reuses the last unfinished task. After a terminal outcome it starts a fresh task. SQLite releases the scheduler lock on process exit. If the catalog changed after the inventory checkpoint, rerun discovery after the resumed task finishes to use the latest data.
 
+## Activity log
+
+The CLI records timestamped events in the Workbench database and streams them to the desktop during discovery and checkout creation. The log keeps 200 events per work item across restarts. It includes search terms, a sample of matching relative filenames, and the model's user-facing title, summary and reasons. It excludes raw provider responses, hidden reasoning, credentials and file contents.
+
 ## Limits
 
 Registration captures package name, description and keywords from a root package.json if present. Explicit hints replace that metadata. Exact tokens can miss synonyms. A model can infer relevance incorrectly. Review the proposed list before attaching.

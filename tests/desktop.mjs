@@ -1,5 +1,6 @@
 import { _electron as electron } from 'playwright-core'
 import { execFileSync } from 'node:child_process'
+import { createServer } from 'node:http'
 import { resolve, join, relative } from 'node:path'
 import { mkdirSync } from 'node:fs'
 import { rm, writeFile } from 'node:fs/promises'
@@ -15,6 +16,17 @@ if (!testHerdr) env.WORKBENCH_HERDR = 'off'
 const errors = []
 let session
 let app
+const reply = Promise.withResolvers()
+const server = createServer(async (request, response) => {
+  request.resume()
+  await reply.promise
+  const content = JSON.stringify({ title: 'Refund retries', summary: 'Only the checkout service processes refunds.',
+    matches: [{ index: 0, reason: 'Handles billing and refunds' }] })
+  const chunk = { id: 'test', model: 'rank', object: 'chat.completion.chunk',
+    choices: [{ index: 0, delta: { role: 'assistant', content }, finish_reason: 'stop' }] }
+  response.writeHead(200, { 'Content-Type': 'text/event-stream' })
+  response.end('data: ' + JSON.stringify(chunk) + '\n\ndata: [DONE]\n\n')
+})
 
 function checkSpaces(item) {
   const { workspaces, panes } = JSON.parse(execFileSync(herdr, ['--session', session, 'api', 'snapshot'], {
@@ -53,6 +65,14 @@ try {
   await page.getByRole('textbox').fill('Fix duplicate refunds in checkout')
   await button('Create work item').click()
   await button('Create worktree (1)').waitFor()
+  const log = page.getByRole('log', { name: 'Orchestrator output' })
+  await log.getByText('Saved proposal · 1 match').waitFor()
+  assert.equal(await log.getByText('Local keyword matching').count(), 1)
+  const toggle = page.getByRole('button', { name: /^Activity log/ })
+  await toggle.click()
+  assert.ok(await log.isHidden())
+  await toggle.click()
+  assert.ok(await log.isVisible())
   assert.equal(await page.getByRole('checkbox').count(), 1)
   assert.ok(await page.getByRole('checkbox').isChecked())
   await button('Show all repositories (2)').click()
@@ -69,6 +89,7 @@ try {
   }
   await button('Create worktree (1)').click()
   await page.getByText('Worktrees', { exact: true }).waitFor()
+  await log.getByText(/checkout · Attached/).waitFor()
   const [item] = wb('list')
   assert.equal(item.trees.length, 1)
   await button('Open terminal').click()
@@ -119,8 +140,9 @@ try {
   await page.getByRole('searchbox').fill('refunds')
   await page.getByRole('dialog').getByText(item.title).click()
   await button('Open terminal').waitFor()
+  await new Promise(done => server.listen(0, '127.0.0.1', done))
   await writeFile(join(env.PI_CODING_AGENT_DIR, 'models.json'), JSON.stringify({
-    providers: { 'test-provider': { baseUrl: 'http://127.0.0.1:1/v1', api: 'openai-completions',
+    providers: { 'test-provider': { baseUrl: 'http://127.0.0.1:' + server.address().port + '/v1', api: 'openai-completions',
       apiKey: 'test', models: [{ id: 'rank', name: 'Repository ranker' }] } }
   }))
   await button('Settings').click()
@@ -132,6 +154,16 @@ try {
   await button('Save').click()
   await page.getByText('Saved for all work items').waitFor()
   await button('Close').click()
+  await button('New work item Ctrl N').click()
+  await page.getByRole('textbox').fill('Prevent duplicate refunds when a payment is retried.')
+  await button('Create work item').click()
+  await log.getByText('Selecting repositories and drafting a title').waitFor()
+  assert.equal(await log.getByText('Local keyword matching').count(), 0)
+  reply.resolve()
+  await log.getByText('Only the checkout service processes refunds.').waitFor()
+  await page.getByRole('heading', { name: 'Refund retries' }).waitFor()
+  await log.getByText('Saved proposal · 1 match').waitFor()
+  await snap('model-activity')
   await button('Settings').click()
   await picker.waitFor()
   assert.equal(await picker.inputValue(), 'rank')
@@ -149,6 +181,8 @@ try {
   }
   throw error
 } finally {
+  reply.resolve()
+  server.close()
   if (session) {
     for (const command of ['stop', 'delete']) {
       try { execFileSync(herdr, ['session', command, session], { env, stdio: 'pipe', timeout: 5000 }) } catch {}

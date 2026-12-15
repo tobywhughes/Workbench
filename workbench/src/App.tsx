@@ -8,6 +8,7 @@ import {
 import { Artwork, Mark } from './Artwork'
 import { Console } from './Terminal'
 import { ModelSettings } from './ModelSettings'
+import { ActivityLog } from './ActivityLog'
 
 const api = window.workbench
 const starters = [
@@ -215,7 +216,10 @@ export function App() {
       </nav>
       {!modal && warning}
       {!terminal && (current
-        ? <Plan key={current.id + JSON.stringify(current.proposal)} item={current} repos={repos} busy={busy} run={run} openCatalog={catalog} terminal={openTerminal}/>
+        ? <>
+          <Plan key={current.id + JSON.stringify(current.proposal)} item={current} repos={repos} busy={busy} run={run} openCatalog={catalog} terminal={openTerminal}/>
+          <ActivityLog key={current.id} item={current}/>
+        </>
         : <div className="landing">
           <section className="compose">
             <Artwork/>

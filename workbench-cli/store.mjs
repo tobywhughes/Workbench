@@ -23,6 +23,11 @@ db.exec(`
     item TEXT REFERENCES items(id), repo TEXT REFERENCES repos(id),
     path TEXT UNIQUE, branch TEXT NOT NULL, PRIMARY KEY(item, repo)
   );
+  CREATE TABLE IF NOT EXISTS activity (
+    seq INTEGER PRIMARY KEY, item TEXT REFERENCES items(id), time INTEGER NOT NULL,
+    kind TEXT NOT NULL, message TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS activity_item ON activity(item, seq);
 `)
 const hasTitle = () => db.prepare("SELECT 1 FROM pragma_table_info('items') WHERE name='title'").get()
 if (!hasTitle()) {
@@ -31,6 +36,21 @@ if (!hasTitle()) {
   db.exec('COMMIT')
 }
 const uid = () => randomUUID().slice(0, 12).replace('-', '')
+
+export function activity(id) {
+  show(id)
+  return db.prepare('SELECT seq, time, kind, message FROM activity WHERE item=? ORDER BY seq DESC LIMIT 200')
+    .all(id).reverse()
+}
+
+export function record(id, kind, text) {
+  const message = text.replace(/[\x00-\x1f\x7f]/g, ' ').trim().slice(0, 500)
+  const entry = db.prepare('INSERT INTO activity(item,time,kind,message) VALUES(?,?,?,?) RETURNING seq,time,kind,message')
+    .get(id, Date.now(), kind, message)
+  db.prepare('DELETE FROM activity WHERE item=? AND seq <= (SELECT seq FROM activity WHERE item=? ORDER BY seq DESC LIMIT 1 OFFSET 200)')
+    .run(id, id)
+  return entry
+}
 
 export function settings() {
   return { model: db.prepare('SELECT provider, modelId FROM orchestrator').get() ?? null }
@@ -115,7 +135,7 @@ export function propose(id, json, title) {
   return show(id)
 }
 
-export function attach(id, ids) {
+export function attach(id, ids, log = () => {}) {
   const item = show(id)
   if (item.archived || !ids.length) throw Error('Select repositories for an active work item.')
   const catalog = repos()
@@ -139,6 +159,7 @@ export function attach(id, ids) {
       git(repo.path, 'worktree', 'add', '-b', branch, path, 'HEAD')
     }
     db.prepare('INSERT OR IGNORE INTO trees VALUES(?,?,?,?)').run(id, repo.id, path, branch)
+    log('git', `${repo.name} · Attached ${branch}`)
   }
   return show(id)
 }
