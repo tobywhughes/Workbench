@@ -2,6 +2,10 @@
 
 Workbench groups a description, Git worktrees and a named herdr session into a work item. The Electron app, CLI and agent skills share the same local data.
 
+I built Workbench for my own workflow and haven’t designed it for broad use. I’m sharing it publicly in case any of the ideas are useful to others. If you’d like to use it yourself, I’m open to supporting a wider range of workflows.
+
+![Workbench’s main view with recent work items in the sidebar and a form to describe a new task](docs/workbench.png)
+
 ## Run the desktop
 
 Use Node.js 24.11 or newer, npm and Git. Install the [herdr CLI](https://github.com/herdrdev/herdr) for persistent terminal sessions. Without it the desktop uses a local shell.
