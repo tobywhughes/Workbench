@@ -44,7 +44,7 @@ function discovery(cli, models, model, log) {
             throw Error('The orchestrator model changed during discovery. Run again to use the new setting.')
           }
           if (selected) log('model', evidence ? 'Evaluating search results' : 'Selecting repositories and drafting a title')
-          result = selected ? await rankWithModel(models, selected, description, repos, evidence)
+          result = selected ? await rankWithModel(models, selected, description, repos, evidence, log)
             : { matches: matchRepositories(description, repos) }
         } catch (error) {
           log('error', error.message)

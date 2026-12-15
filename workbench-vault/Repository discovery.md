@@ -11,6 +11,8 @@ Use a fixed Pi Durable task. Settings selects offline matching by default or a m
 3. **Inspect** is optional. Workbench validates up to five catalog indices and five literal terms, then searches committed paths and text at HEAD with Git. Only bounded lists of top-level entries and relative filenames go back to the model. Checkpoint the evidence and return to Rank for a final decision. A second inspection request fails validation.
 4. **Save** calls the CLI's internal `propose` operation. Commit the title and validated proposal together, preserving the description. Local runs preserve any previously generated title. Invalid responses and provider failures leave the previous result intact.
 
+Rank excludes Codex commentary before parsing the answer. If validation fails, Workbench logs the validation issue and asks for a corrected response once within the same 90-second deadline. Only a validated response can trigger a search or save a proposal.
+
 Reopening `suggest ID` reuses the last unfinished task. After a terminal outcome it starts a fresh task. SQLite releases the scheduler lock on process exit. If the catalog changed after the inventory checkpoint, rerun discovery after the resumed task finishes to use the latest data.
 
 ## Activity log

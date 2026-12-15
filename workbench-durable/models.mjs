@@ -21,7 +21,7 @@ Give a one-sentence user-facing summary of the selection, including any uncertai
 Give each match a short reason grounded in the supplied evidence.
 Use only listed indices, at most once each. Use matches: [] if none apply, including for an empty catalog.`
 
-export async function rankWithModel(runtime, selected, description, repos, evidence) {
+export async function rankWithModel(runtime, selected, description, repos, evidence, log = () => {}) {
   const model = runtime.getAvailableSnapshot().find(m =>
     m.provider === selected.provider && m.id === selected.modelId)
   if (!model) throw Error('Selected model unavailable. Sign in with Pi or choose another model in Settings.')
@@ -29,37 +29,77 @@ export async function rankWithModel(runtime, selected, description, repos, evide
     description, repositories: repos.map(({ name, hints }, index) => ({ index, name, hints })), evidence
   })
   const investigation = !evidence && repos.length
-    ? 'If ownership is unclear, first request a local search instead of guessing. Return only {"inspect":[0,1],"terms":["contact","inquiry"]}. Choose up to five candidate indices and one to five short literal search terms. You get one search round across filenames and committed source.'
+    ? 'If ownership is unclear, first request a local search instead of guessing. Return only {"inspect":[0],"terms":["contact","inquiry"]}. Choose up to five candidate indices and one to five short literal search terms. You get one search round across filenames and committed source.'
     : 'Make a final decision now. Evidence lists project roots and filenames matching by path or content. Missing or unavailable evidence is inconclusive.'
-  let response
-  try {
-    response = await runtime.completeSimple(model, {
-      systemPrompt: instructions + '\n' + investigation, messages: [{ role: 'user', content, timestamp: Date.now() }]
-    }, { signal: AbortSignal.timeout(90000), maxRetries: 1 })
-    if (response.stopReason !== 'stop') throw Error()
-  } catch {
-    throw Error('Pi model request failed. Check your provider connection and sign-in, then run again.')
+  const indices = repos.length === 0 ? 'Return an empty matches array.'
+    : repos.length === 1 ? 'The only valid repository index is the number 0.'
+    : `Use integer repository indices from 0 to ${repos.length - 1}.`
+  const signal = AbortSignal.timeout(90000)
+  let correction = ''
+  while (true) {
+    let response
+    try {
+      response = await runtime.completeSimple(model, {
+        systemPrompt: [instructions, investigation, indices, correction].join('\n'),
+        messages: [{ role: 'user', content, timestamp: Date.now() }]
+      }, { signal, maxRetries: 1 })
+      if (response.stopReason !== 'stop') throw Error()
+    } catch {
+      throw Error('Pi model request failed. Check your provider connection and sign-in, then run again.')
+    }
+    try {
+      return parseSelection(response.content, repos, evidence)
+    } catch (error) {
+      if (!(error instanceof InvalidSelection)) throw error
+      if (correction) throw Error(`Invalid model response after retry. ${error.message}`)
+      log('model', `${error.message} Retrying once.`)
+      correction = `Previous response rejected. ${error.message} Return only the requested JSON object.`
+    }
   }
-  const text = response.content.filter(c => c.type === 'text').map(c => c.text).join('').trim()
-  const invalid = Error('The orchestrator returned an invalid repository list. Run again or change models.')
+}
+
+class InvalidSelection extends Error {}
+
+function answerText(block) {
+  if (block.type !== 'text') return ''
+  // Pi stores Codex progress messages and the final answer as separate text blocks.
+  if (block.textSignature?.startsWith('{')) {
+    try {
+      if (JSON.parse(block.textSignature)?.phase === 'commentary') return ''
+    } catch { /* Other providers can use opaque signatures. */ }
+  }
+  return block.text
+}
+
+function parseSelection(content, repos, evidence) {
+  const text = content.map(answerText).join('').trim()
   let result
   try { result = JSON.parse(text.replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, '$1')) }
-  catch { throw invalid }
+  catch { throw new InvalidSelection(text ? 'Expected a single JSON object.' : 'The model returned no answer text.') }
   const { inspect, terms, title, matches: entries } = result ?? {}
   if (inspect !== undefined) {
-    if (evidence || !Array.isArray(inspect) || !inspect.length || inspect.length > 5 ||
-        inspect.some(i => !Number.isInteger(i) || !repos[i]) ||
-        !Array.isArray(terms) || !terms.length || terms.length > 5 ||
-        terms.some(t => typeof t !== 'string' || !t.trim() || t.length > 64 || /[\x00-\x1f]/.test(t))) throw invalid
+    if (evidence || !repos.length) throw new InvalidSelection('A final selection is required. Omit inspect.')
+    if (!Array.isArray(inspect) || !inspect.length || inspect.length > 5 ||
+        inspect.some(i => !Number.isInteger(i) || !repos[i])) {
+      throw new InvalidSelection('Search requires one to five valid repository indices.')
+    }
+    if (!Array.isArray(terms) || !terms.length || terms.length > 5 ||
+        terms.some(t => typeof t !== 'string' || !t.trim() || t.length > 64 || /[\x00-\x1f]/.test(t))) {
+      throw new InvalidSelection('Search requires one to five single-line terms of up to 64 characters each.')
+    }
     return { inspect: [...new Set(inspect)], terms }
   }
-  if (typeof title !== 'string' || !title.trim() || /[\x00-\x1f]/.test(title)) throw invalid
-  if (!Array.isArray(entries) || entries.length > repos.length) throw invalid
+  if (typeof title !== 'string' || !title.trim() || /[\x00-\x1f]/.test(title)) {
+    throw new InvalidSelection('Expected a nonempty single-line title.')
+  }
+  if (!Array.isArray(entries)) throw new InvalidSelection('Expected a matches array.')
+  if (entries.length > repos.length) throw new InvalidSelection('More matches than registered repositories.')
   const seen = new Set()
   const matches = entries.map((entry, rank) => {
     const { index, reason } = entry ?? {}
-    if (!Number.isInteger(index) || !repos[index] || seen.has(index) ||
-        typeof reason !== 'string' || !reason.trim()) throw invalid
+    if (!Number.isInteger(index) || !repos[index]) throw new InvalidSelection('A match has an invalid repository index.')
+    if (seen.has(index)) throw new InvalidSelection('A repository was matched more than once.')
+    if (typeof reason !== 'string' || !reason.trim()) throw new InvalidSelection('Each match requires a reason.')
     seen.add(index)
     return { id: repos[index].id, score: entries.length - rank, terms: [], reason: reason.trim().slice(0, 160) }
   })

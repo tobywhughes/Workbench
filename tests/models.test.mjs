@@ -20,8 +20,36 @@ test('generate a title with an empty catalog and reject invalid investigation re
   reply.title = 'Update the contact page layout'
   assert.equal((await rank([])).title, 'Update contact page')
   reply = { inspect: [0], terms: ['contact'] }
-  await assert.rejects(rank([]), /invalid repository list/)
-  await assert.rejects(rank([{ name: 'site' }], [{ index: 0 }]), /invalid repository list/)
+  await assert.rejects(rank([]), /final selection is required/)
+  await assert.rejects(rank([{ name: 'site' }], [{ index: 0 }]), /final selection is required/)
+})
+
+test('single-repo discovery separates Codex commentary and retries an invalid index once', async () => {
+  const prompts = []
+  const activity = []
+  const runtime = {
+    getAvailableSnapshot: () => [{ provider: 'test', id: 'rank' }],
+    completeSimple: async (_, { systemPrompt }) => {
+      prompts.push(systemPrompt)
+      return { stopReason: 'stop', content: [
+        { type: 'text', text: 'Checking the website.', textSignature: '{"v":1,"id":"a","phase":"commentary"}' },
+        { type: 'text', textSignature: '{"v":1,"id":"b","phase":"final_answer"}',
+          text: JSON.stringify({ title: 'Website chat', matches: [
+            { index: prompts.length === 1 ? 1 : 0, reason: 'Website frontend' }
+          ] }) }
+      ] }
+    }
+  }
+  const result = await rankWithModel(runtime, { provider: 'test', modelId: 'rank' },
+    'Add chat to the Assensio website', [{ name: 'assensio-website', id: 'site' }], undefined,
+    (kind, message) => activity.push({ kind, message }))
+  assert.equal(prompts.length, 2)
+  assert.match(prompts[0], /only valid repository index is the number 0/)
+  assert.match(prompts[1], /invalid repository index/)
+  assert.equal(activity.length, 1)
+  assert.match(activity[0].message, /invalid repository index/)
+  assert.equal(result.matches[0].id, 'site')
+  assert.equal(result.title, 'Website chat')
 })
 
 test('Pi provider settings drive durable discovery without exposing credentials or paths', async t => {
@@ -83,10 +111,10 @@ test('Pi provider settings drive durable discovery without exposing credentials 
   assert.doesNotMatch(JSON.stringify(history), /private refund implementation|fixture-key|Reverse a transaction/)
   assert.deepEqual(wb('activity', wb('create', 'Another task').id), [])
   index = 99
-  await assert.rejects(suggest(), /invalid repository list/)
+  await assert.rejects(suggest(), /after retry.*invalid repository index/)
   assert.equal(wb('activity', item.id).at(-1).kind, 'error')
   assert.deepEqual(wb('show', item.id).proposal, saved.proposal)
   assert.equal(wb('model', 'local').model, null)
   assert.deepEqual(wb('suggest', item.id).proposal, [])
-  assert.equal(calls.length, 3)
+  assert.equal(calls.length, 4)
 })
