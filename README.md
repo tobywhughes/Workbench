@@ -23,7 +23,7 @@ Set `WORKBENCH_HERDR` to an absolute executable path or `off` to force local she
 
 ## Orchestrator model
 
-Open **Settings → Orchestrator**, choose a Pi provider and model, then **Save**. This Workbench preference applies to future repository discovery across all work items in the same data directory. Use **Run again** to refresh an existing proposal. It leaves Pi's default model unchanged.
+Open **Settings → Orchestrator**, choose a Pi provider and model, then **Save**. This Workbench preference applies to future repository discovery across all work items in the same data directory. Use **Find matches** to refresh an existing proposal. It leaves Pi's default model unchanged.
 
 Workbench uses Pi's model runtime and agent directory (`~/.pi/agent` or `PI_CODING_AGENT_DIR`). It uses Pi logins, provider environment variables, cached catalogs and custom `models.json` endpoints. Sign in with `/login` in Pi, then refresh the provider list. Restart Workbench after changing environment variables. Workbench does not load Pi agent extensions.
 

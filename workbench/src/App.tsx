@@ -28,9 +28,9 @@ function Dialog({ title, close, children }: { title: string; close(): void; chil
   </dialog>
 }
 
-function Plan({ item, repos, busy, run, openCatalog, terminal }: {
+function Plan({ item, repos, busy, run, openCatalog }: {
   item: Item; repos: Repo[]; busy: string; run(label: string, work: () => Promise<unknown>): void
-  openCatalog(): void; terminal(): void
+  openCatalog(): void
 }) {
   const [choice, setChoice] = useState<string[]>()
   const [showAll, setShowAll] = useState(false)
@@ -49,17 +49,12 @@ function Plan({ item, repos, busy, run, openCatalog, terminal }: {
   })
   return <div className="scroll"><article className="plan">
     <div className="row">
-      <span className="eyebrow"><CircleDashed/>{item.archived ? 'Archived' : 'Work item'} · {item.id}</span>
+      <h1 title={item.id}>{item.title}</h1>
       <button disabled={!!busy} onClick={() => run('Saving', () => api.archive(item.id, !item.archived))}>
         {item.archived ? <ArchiveRestore/> : <Archive/>}{item.archived ? 'Restore' : 'Archive'}
       </button>
     </div>
-    <h1>{item.title}</h1>
     {description !== item.title && <p className="description">{description}</p>}
-    <div className="session">
-      <SquareTerminal/><div><strong>Session</strong><small>{item.session}</small></div>
-      <div className="spacer"/><button onClick={terminal}>Open terminal <ArrowRight/></button>
-    </div>
     {!!item.trees.length && <>
       <h2>Worktrees</h2>
       {item.trees.map(tree => <div className="entry" key={tree.id}>
@@ -69,24 +64,17 @@ function Plan({ item, repos, busy, run, openCatalog, terminal }: {
       </div>)}
     </>}
     {!item.archived && <>
-      <div className="row">
-        <h2>Repository selection</h2>
-        <button disabled={!!busy} onClick={refresh}><RefreshCw/>Run again</button>
-      </div>
-      <p>{reviewing ? 'Reviewing the task and matching repositories…'
-        : !remaining.length ? (repos.length ? 'All registered repositories have worktrees.' : 'Add a local Git repository to start matching.')
-        : !item.proposal ? 'Run discovery or select repositories manually.'
-        : !matched.length ? 'No new matches. Show all repositories to choose manually.'
-        : 'Review the suggested repositories before creating worktrees.'}</p>
-      {visible.map(repo => {
-        const match = item.proposal?.find(m => m.id === repo.id)
-        return <label className="entry" key={repo.id}>
-          <input type="checkbox" checked={selected.includes(repo.id)} disabled={!!busy}
-            onChange={e => setChoice(e.target.checked ? [...selected, repo.id] : selected.filter(id => id !== repo.id))}/>
-          <FolderGit2/><div className="grow"><strong>{repo.name}</strong><small className="ellipsis" title={repo.path}>{repo.path}</small></div>
-          {match && <span className="match">{match.reason ?? 'Matched ' + match.terms.join(', ')}</span>}
-        </label>
-      })}
+      {!!remaining.length && <div className="row">
+        <h2>Repositories</h2>
+        <button disabled={!!busy} onClick={refresh}><RefreshCw/>Find matches</button>
+      </div>}
+      {!reviewing && !!remaining.length && !!item.proposal && !visible.length &&
+        <p>{item.trees.length ? 'No additional matches.' : 'No matching repositories.'}</p>}
+      {visible.map(repo => <label className="entry" key={repo.id}>
+        <input type="checkbox" checked={selected.includes(repo.id)} disabled={!!busy}
+          onChange={e => setChoice(e.target.checked ? [...selected, repo.id] : selected.filter(id => id !== repo.id))}/>
+        <FolderGit2/><div className="grow"><strong>{repo.name}</strong><small className="ellipsis" title={repo.path}>{repo.path}</small></div>
+      </label>)}
       {!reviewing && !!others.length && <button aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
         <ChevronDown style={{ transform: showAll ? 'rotate(180deg)' : undefined }}/>
         {showAll ? 'Hide unselected repositories' : 'Show all repositories (' + remaining.length + ')'}
@@ -99,7 +87,7 @@ function Plan({ item, repos, busy, run, openCatalog, terminal }: {
             setChoice(undefined)
             setShowAll(false)
           })}>
-          <GitFork/>Create worktree{selected.length === 1 ? '' : 's'} ({selected.length})
+          <GitFork/>{selected.length === 1 ? 'Create worktree' : `Create ${selected.length} worktrees`}
         </button>}
       </div>}
     </>}
@@ -216,7 +204,7 @@ export function App() {
       {!modal && warning}
       {!terminal && (current
         ? <>
-          <Plan key={current.id + JSON.stringify(current.proposal)} item={current} repos={repos} busy={busy} run={run} openCatalog={catalog} terminal={openTerminal}/>
+          <Plan key={current.id + JSON.stringify(current.proposal)} item={current} repos={repos} busy={busy} run={run} openCatalog={catalog}/>
           <ActivityLog key={current.id} item={current}/>
         </>
         : <div className="landing">
