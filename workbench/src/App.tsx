@@ -204,7 +204,6 @@ export function App() {
       </div>
       <div className="foot">
         <button onClick={catalog}><FolderGit2/>Repositories<span className="count">{repos.length}</span></button>
-        <button onClick={() => setModal('Settings')}><span className="dot" data-off={!herdr}/>{herdr ? 'herdr available' : 'Local shell'}<ChevronRight/></button>
       </div>
     </aside>}
     <main>

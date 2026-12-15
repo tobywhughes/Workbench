@@ -100,7 +100,8 @@ try {
     assert.equal(checkSpaces(item).find(p => p.focused)?.label, 'coordinator')
   } else {
     await page.getByLabel('Terminal target').selectOption(item.trees[0].id)
-    await page.getByText('Local shell', { exact: true }).last().waitFor()
+    await page.locator('.console .tools').filter({ hasText: 'Local shell' }).waitFor()
+    assert.equal(await page.locator('aside').getByText('Local shell').count(), 0)
     await page.waitForFunction(() => document.querySelector('.xterm-rows')?.textContent.trim())
   }
   await screen.click()
