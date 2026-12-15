@@ -36,25 +36,35 @@ function discovery(cli, models, model) {
         }), ctx)
       },
       async rank(task, runtime, ctx) {
-        const { description, repos, model: selected } = task.state.checkpoint
-        let matches
+        const { description, repos, model: selected, evidence } = task.state.checkpoint
+        let result
         try {
           if (selected && (selected.provider !== model?.provider || selected.modelId !== model?.modelId)) {
             throw Error('The orchestrator model changed during discovery. Run again to use the new setting.')
           }
-          matches = selected ? await rankWithModel(models, selected, description, repos)
-            : matchRepositories(description, repos)
+          result = selected ? await rankWithModel(models, selected, description, repos, evidence)
+            : { matches: matchRepositories(description, repos) }
         } catch (error) {
           await runtime.commit(() => ({
             status: 'terminal', outcome: { status: 'failed', error: { message: error.message } }
           }), ctx)
           return
         }
-        await runtime.commit(() => ({ status: 'running', checkpoint: { phase: 'save', matches } }), ctx)
+        const checkpoint = result.inspect
+          ? { ...task.state.checkpoint, phase: 'inspect', ...result }
+          : { phase: 'save', ...result }
+        await runtime.commit(() => ({ status: 'running', checkpoint }), ctx)
+      },
+      async inspect(task, runtime, ctx) {
+        const { inspect, terms, ...state } = task.state.checkpoint
+        const evidence = await Promise.all(inspect.map(async index => ({
+          index, terms, ...await tool('inspect', state.repos[index].id, ...terms)
+        })))
+        await runtime.commit(() => ({ status: 'running', checkpoint: { ...state, phase: 'rank', evidence } }), ctx)
       },
       async save(task, runtime, ctx) {
-        const { matches } = task.state.checkpoint
-        await tool('propose', task.input, JSON.stringify(matches))
+        const { matches, title } = task.state.checkpoint
+        await tool('propose', task.input, JSON.stringify(matches), title ?? '')
         await runtime.commit(() => ({
           status: 'terminal', outcome: { status: 'completed', result: matches }
         }), ctx)

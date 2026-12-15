@@ -27,7 +27,9 @@ Open **Settings → Orchestrator**, choose a Pi provider and model, then **Save*
 
 Workbench uses Pi's model runtime and agent directory (`~/.pi/agent` or `PI_CODING_AGENT_DIR`). It uses Pi logins, provider environment variables, cached catalogs and custom `models.json` endpoints. Sign in with `/login` in Pi, then refresh the provider list. Restart Workbench after changing environment variables. Workbench does not load Pi agent extensions.
 
-**Local matching** is the offline default. With a model selected, discovery sends the description, registered repository names and hints to that provider. Hints may include package metadata. Workbench omits checkout paths and file contents. Review suggestions before creating worktrees.
+**Local matching** is the offline default. With a model selected, Workbench sends the description, repository names and hints to that provider to generate a title and recommend repositories. When ownership is unclear the model can request a local search of up to five registered repositories. The provider receives relative filenames and top-level entries. Source text and absolute checkout paths stay local.
+
+The review shows suggested repositories preselected. Use **Show all repositories** to add missed matches. Creating worktrees always requires a separate action. The original description stays searchable alongside the generated title.
 
 The CLI shares the same setting. Use `workbench models` to list available choices, `workbench model` to inspect the selection, `workbench model PROVIDER MODEL_ID` to change it and `workbench model local` to return to offline matching.
 

@@ -32,11 +32,19 @@ function Plan({ item, repos, busy, run, openCatalog, terminal }: {
   openCatalog(): void; terminal(): void
 }) {
   const [choice, setChoice] = useState<string[]>()
+  const [showAll, setShowAll] = useState(false)
   const remaining = repos.filter(r => !item.trees.some(t => t.id === r.id))
-  const selected = remaining.filter(r => choice ? choice.includes(r.id) : item.proposal?.some(m => m.id === r.id)).map(r => r.id)
+  const matched = (item.proposal ?? []).flatMap(m => remaining.filter(r => r.id === m.id))
+  const others = remaining.filter(r => !matched.includes(r))
+  const selected = choice?.filter(id => remaining.some(r => r.id === id)) ?? matched.map(r => r.id)
+  const reviewing = busy === 'Matching repositories'
+  const visible = reviewing ? [] : [...matched, ...others.filter(r => showAll || selected.includes(r.id))]
+  const description = item.description.startsWith(item.title + '\n') || item.description.startsWith(item.title + '\r\n')
+    ? item.description.slice(item.title.length).trimStart() : item.description
   const refresh = () => run('Matching repositories', async () => {
     await api.suggest(item.id)
     setChoice(undefined)
+    setShowAll(false)
   })
   return <div className="scroll"><article className="plan">
     <div className="row">
@@ -46,9 +54,7 @@ function Plan({ item, repos, busy, run, openCatalog, terminal }: {
       </button>
     </div>
     <h1>{item.title}</h1>
-    {item.description.length > item.title.length &&
-      <p className="description">{item.description[item.title.length]?.match(/[\r\n]/)
-        ? item.description.slice(item.title.length).trimStart() : item.description}</p>}
+    {description !== item.title && <p className="description">{description}</p>}
     <div className="session">
       <SquareTerminal/><div><strong>Session</strong><small>{item.session}</small></div>
       <div className="spacer"/><button onClick={terminal}>Open terminal <ArrowRight/></button>
@@ -64,14 +70,14 @@ function Plan({ item, repos, busy, run, openCatalog, terminal }: {
     {!item.archived && <>
       <div className="row">
         <h2>Repository selection</h2>
-        <button disabled={!!busy || !remaining.length} onClick={refresh}><RefreshCw/>Run again</button>
+        <button disabled={!!busy} onClick={refresh}><RefreshCw/>Run again</button>
       </div>
-      <p>{!remaining.length ? (repos.length ? 'All registered repositories have worktrees.' : 'Add a local Git repository to start matching.')
-        : busy === 'Matching repositories' ? 'Reviewing registered repositories…'
+      <p>{reviewing ? 'Reviewing the task and matching repositories…'
+        : !remaining.length ? (repos.length ? 'All registered repositories have worktrees.' : 'Add a local Git repository to start matching.')
         : !item.proposal ? 'Run discovery or select repositories manually.'
-        : !item.proposal.some(m => remaining.some(r => r.id === m.id)) ? 'No new matches. Choose repositories manually or add another.'
+        : !matched.length ? 'No new matches. Show all repositories to choose manually.'
         : 'Review the suggested repositories before creating worktrees.'}</p>
-      {remaining.map(repo => {
+      {visible.map(repo => {
         const match = item.proposal?.find(m => m.id === repo.id)
         return <label className="entry" key={repo.id}>
           <input type="checkbox" checked={selected.includes(repo.id)} disabled={!!busy}
@@ -80,13 +86,21 @@ function Plan({ item, repos, busy, run, openCatalog, terminal }: {
           {match && <span className="match">{match.reason ?? 'Matched ' + match.terms.join(', ')}</span>}
         </label>
       })}
-      <div className="row actions">
+      {!reviewing && !!others.length && <button aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+        <ChevronDown style={{ transform: showAll ? 'rotate(180deg)' : undefined }}/>
+        {showAll ? 'Hide unselected repositories' : 'Show all repositories (' + remaining.length + ')'}
+      </button>}
+      {!reviewing && <div className="row actions">
         <button onClick={openCatalog}><Plus/>Add repository</button>
-        {!!remaining.length && <button className="primary" disabled={!!busy || !selected.length}
-          onClick={() => run('Creating worktrees', () => api.attach(item.id, selected))}>
+        {!!selected.length && <button className="primary" disabled={!!busy}
+          onClick={() => run('Creating worktrees', async () => {
+            await api.attach(item.id, selected)
+            setChoice(undefined)
+            setShowAll(false)
+          })}>
           <GitFork/>Create worktree{selected.length === 1 ? '' : 's'} ({selected.length})
         </button>}
-      </div>
+      </div>}
     </>}
   </article></div>
 }
@@ -106,6 +120,7 @@ export function App() {
   const input = useRef<HTMLTextAreaElement>(null)
   const current = items.find(i => i.id === id)
   const visible = items.filter(i => i.archived === archived)
+  const results = items.filter(i => [i.title, i.description, i.id].join(' ').toLowerCase().includes(query.toLowerCase()))
   const catalog = () => setModal('Repositories')
   const close = () => setModal('')
   const reload = async () => setData(await api.snapshot())
@@ -200,7 +215,7 @@ export function App() {
       </nav>
       {!modal && warning}
       {!terminal && (current
-        ? <Plan key={current.id} item={current} repos={repos} busy={busy} run={run} openCatalog={catalog} terminal={openTerminal}/>
+        ? <Plan key={current.id + JSON.stringify(current.proposal)} item={current} repos={repos} busy={busy} run={run} openCatalog={catalog} terminal={openTerminal}/>
         : <div className="landing">
           <section className="compose">
             <Artwork/>
@@ -246,9 +261,9 @@ export function App() {
           <small>{herdr ? 'Opening an item terminal launches its named session.' : 'Install the herdr CLI on PATH and restart Workbench to enable persistent sessions.'}</small></div></div>
         <button onClick={catalog}><FolderGit2/>Manage repositories <ArrowRight/></button>
       </> : <>
-        <input autoFocus type="search" placeholder="Search descriptions and IDs" value={query} onChange={e => search(e.target.value)}/>
-        {items.filter(i => (i.description + i.id).toLowerCase().includes(query.toLowerCase())).map(itemRow)}
-        {!items.some(i => (i.description + i.id).toLowerCase().includes(query.toLowerCase())) && <p>No matching work items.</p>}
+        <input autoFocus type="search" placeholder="Search titles, descriptions and IDs" value={query} onChange={e => search(e.target.value)}/>
+        {results.map(itemRow)}
+        {!results.length && <p>No matching work items.</p>}
       </>}
     </Dialog>}
   </div>

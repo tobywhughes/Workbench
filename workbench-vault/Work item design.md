@@ -6,7 +6,7 @@ A bug fix might span an API and a web client. Keep both under one description. T
 
 The sidebar switches items. Search includes archived work. The top bar refreshes external changes and opens settings. The two main tabs share the selected item.
 
-**Orchestrator** starts with a description. Enter submits and Shift+Enter adds a line. The first line supplies the sidebar title. The repository proposal is editable through checkboxes. Creating worktrees is a separate action so a weak match never checks out a project on its own.
+**Orchestrator** starts with a description. Enter submits and Shift+Enter adds a line. The first line supplies a fallback title until the configured model generates one. Suggested repositories appear checked in relevance order. Expand the catalog to select more. Creating worktrees is a separate action so a weak match never checks out a project on its own.
 
 **Terminal** starts or reattaches the item's named herdr client. A new session focuses a space named `coordinator` in the directory that contains the item's worktrees, even when that directory is empty. Each worktree opens in a separate space named after its repository. Creating more worktrees in the desktop adds spaces to an open item session. Reconnecting preserves running shells and their current directories.
 

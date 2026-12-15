@@ -53,6 +53,11 @@ try {
   await page.getByRole('textbox').fill('Fix duplicate refunds in checkout')
   await button('Create work item').click()
   await button('Create worktree (1)').waitFor()
+  assert.equal(await page.getByRole('checkbox').count(), 1)
+  assert.ok(await page.getByRole('checkbox').isChecked())
+  await button('Show all repositories (2)').click()
+  assert.equal(await page.getByRole('checkbox').count(), 2)
+  await button('Hide unselected repositories').click()
   await snap('plan')
   if (testHerdr) {
     const [empty] = wb('list')
@@ -89,6 +94,7 @@ try {
   await snap('terminal')
   await button('Orchestrator').click()
   if (testHerdr) {
+    await button('Show all repositories (1)').click()
     await page.getByRole('checkbox').check()
     await button('Create worktree (1)').click()
     await page.getByText('All registered repositories have worktrees.').waitFor()

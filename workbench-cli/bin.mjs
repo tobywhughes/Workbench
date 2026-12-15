@@ -40,7 +40,13 @@ async function main([command, arg, ...rest]) {
     case 'register': return store.register(arg, rest.join(' '))
     case 'archive': case 'restore': return store.archive(arg, command === 'archive')
     case 'attach': return store.attach(arg, rest)
-    case 'propose': return store.propose(arg, rest[0])
+    case 'propose': return store.propose(arg, rest[0], rest[1])
+    case 'inspect': {
+      const repo = store.repos().find(r => r.id === arg)
+      if (!repo) throw Error('Unknown repository')
+      const { inspect } = await import('./inspect.mjs')
+      return inspect(repo.path, rest)
+    }
     case 'suggest': {
       const { id } = store.show(arg)
       const { suggest } = await import('workbench-durable')

@@ -7,8 +7,9 @@ Use a fixed Pi Durable task. Settings selects offline matching by default or a m
 ## Phases
 
 1. **Inventory** calls `show` and `repos`. Checkpoint the description, catalog and model selection together.
-2. **Rank** uses local word overlap or a single model call. Locally, a matching name token scores three points and a metadata token scores one. In model mode, send the description and numbered repository names and hints. Validate the returned indices and reasons before mapping them back to stored IDs. Invalid results and provider failures leave the previous proposal intact.
-3. **Save** calls the CLI's internal `propose` operation. Replace the proposal with the ranked IDs, scores and evidence. Replaying this step is safe.
+2. **Rank** uses local word overlap or the selected Pi model. Locally, a name token scores three points and a metadata token scores one. The model receives the description and numbered repository names and hints. It can return a title and ranked matches immediately or request more evidence.
+3. **Inspect** is optional. Workbench validates up to five catalog indices and five literal terms, then searches committed paths and text at HEAD with Git. Only bounded lists of top-level entries and relative filenames go back to the model. Checkpoint the evidence and return to Rank for a final decision. A second inspection request fails validation.
+4. **Save** calls the CLI's internal `propose` operation. Commit the title and validated proposal together, preserving the description. Local runs preserve any previously generated title. Invalid responses and provider failures leave the previous result intact.
 
 Reopening `suggest ID` reuses the last unfinished task. After a terminal outcome it starts a fresh task. SQLite releases the scheduler lock on process exit. If the catalog changed after the inventory checkpoint, rerun discovery after the resumed task finishes to use the latest data.
 

@@ -6,6 +6,21 @@ import { createServer } from 'node:http'
 import { rm, writeFile } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
 import { fixture } from './fixture.mjs'
+import { rankWithModel } from '../workbench-durable/models.mjs'
+
+test('generate a title with an empty catalog and reject invalid investigation requests', async () => {
+  const selected = { provider: 'test', modelId: 'rank' }
+  let reply = { title: 'Update the contact page', matches: [] }
+  const runtime = {
+    getAvailableSnapshot: () => [{ provider: 'test', id: 'rank' }],
+    completeSimple: async () => ({ stopReason: 'stop', content: [{ type: 'text', text: JSON.stringify(reply) }] })
+  }
+  const rank = (repos, evidence) => rankWithModel(runtime, selected, 'Please change our contact page', repos, evidence)
+  assert.deepEqual(await rank([]), reply)
+  reply = { inspect: [0], terms: ['contact'] }
+  await assert.rejects(rank([]), /invalid repository list/)
+  await assert.rejects(rank([{ name: 'site' }], [{ index: 0 }]), /invalid repository list/)
+})
 
 test('Pi provider settings drive durable discovery without exposing credentials or paths', async t => {
   const { wb, repo, dir, env } = fixture()
@@ -16,7 +31,8 @@ test('Pi provider settings drive durable discovery without exposing credentials 
     let body = ''
     for await (const chunk of req) body += chunk
     calls.push({ body, auth: req.headers.authorization })
-    const content = JSON.stringify([{ index, reason: 'Owns refund handling' }])
+    const content = JSON.stringify(calls.length === 1 ? { inspect: [0], terms: ['refund'] } :
+      { title: 'Reverse the payment', matches: [{ index, reason: 'Owns refund handling' }] })
     res.writeHead(200, { 'Content-Type': 'text/event-stream' })
     const chunk = { id: 'test', model: 'rank', object: 'chat.completion.chunk',
       choices: [{ index: 0, delta: { role: 'assistant', content }, finish_reason: 'stop' }] }
@@ -36,16 +52,22 @@ test('Pi provider settings drive durable discovery without exposing credentials 
   assert.ok(!JSON.stringify(catalog).includes('fixture-key'))
   assert.deepEqual(wb('model', provider, 'rank').model, model)
   assert.deepEqual(wb('model').model, model)
-  const source = wb('register', repo('billing', 'payments'))
+  const source = wb('register', repo('billing', 'private refund implementation'), 'payments')
   const item = wb('create', 'Reverse a transaction')
   const suggest = () => promisify(execFile)(process.execPath, [resolve('workbench-cli/bin.mjs'), 'suggest', item.id],
     { env, windowsHide: true, timeout: 30000 })
   await suggest()
+  const followup = JSON.parse(calls[1].body).messages.find(m => m.role === 'user')
+  assert.deepEqual(JSON.parse(followup.content).evidence[0].contentMatches, ['package.json'])
+  assert.doesNotMatch(calls[1].body, /private refund implementation/)
   assert.equal(calls[0].auth, 'Bearer fixture-key')
   assert.match(calls[0].body, /Reverse a transaction/)
   assert.match(calls[0].body, /payments/)
   assert.ok(!calls[0].body.includes(source.id) && !calls[0].body.includes(basename(dir)))
   const saved = wb('show', item.id)
+  assert.equal(saved.title, 'Reverse the payment')
+  assert.equal(saved.description, item.description)
+  assert.equal(wb('list')[0].title, saved.title)
   assert.equal(saved.proposal[0].id, source.id)
   assert.equal(saved.proposal[0].reason, 'Owns refund handling')
   assert.deepEqual(saved.trees, [])
@@ -54,5 +76,5 @@ test('Pi provider settings drive durable discovery without exposing credentials 
   assert.deepEqual(wb('show', item.id).proposal, saved.proposal)
   assert.equal(wb('model', 'local').model, null)
   assert.deepEqual(wb('suggest', item.id).proposal, [])
-  assert.equal(calls.length, 2)
+  assert.equal(calls.length, 3)
 })

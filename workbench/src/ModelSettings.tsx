@@ -68,7 +68,7 @@ export function ModelSettings() {
         </select>
       </label>}
       <small>{provider
-        ? 'For repository suggestions, Pi sends the task description, repository names and hints to this provider. You approve worktree creation.'
+        ? 'Pi uses the description, repository names and hints to title the task and suggest repositories. Local searches may share relative filenames. You approve worktree creation.'
         : 'Match names and keywords offline. Choose a Pi provider to use a model instead.'}</small>
       {catalog.warning && <small>{catalog.warning}</small>}
       {(!providers.length || unavailable) && <small>Sign in with /login in Pi, then refresh here. You can also use local matching.</small>}

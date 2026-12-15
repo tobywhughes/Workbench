@@ -17,13 +17,19 @@ db.exec(`
   );
   CREATE TABLE IF NOT EXISTS items (
     id TEXT PRIMARY KEY, description TEXT NOT NULL, created TEXT NOT NULL,
-    archived INTEGER DEFAULT 0, proposal TEXT
+    archived INTEGER DEFAULT 0, proposal TEXT, title TEXT
   );
   CREATE TABLE IF NOT EXISTS trees (
     item TEXT REFERENCES items(id), repo TEXT REFERENCES repos(id),
     path TEXT UNIQUE, branch TEXT NOT NULL, PRIMARY KEY(item, repo)
   );
 `)
+const hasTitle = () => db.prepare("SELECT 1 FROM pragma_table_info('items') WHERE name='title'").get()
+if (!hasTitle()) {
+  db.exec('BEGIN IMMEDIATE')
+  if (!hasTitle()) db.exec('ALTER TABLE items ADD COLUMN title TEXT')
+  db.exec('COMMIT')
+}
 const uid = () => randomUUID().slice(0, 12).replace('-', '')
 
 export function settings() {
@@ -76,7 +82,7 @@ function hydrate(row) {
   const trees = db.prepare(`SELECT t.repo AS id, r.name, t.path, t.branch
     FROM trees t JOIN repos r ON r.id=t.repo WHERE t.item=? ORDER BY t.rowid`).all(row.id)
   return { ...row, archived: Boolean(row.archived), session: row.id, directory: join(home, 'worktrees', row.id), trees,
-    title: row.description.split(/\r?\n/)[0].slice(0, 90), proposal: JSON.parse(row.proposal) }
+    title: row.title || row.description.split(/\r?\n/)[0].slice(0, 90), proposal: JSON.parse(row.proposal) }
 }
 
 export function list() {
@@ -95,7 +101,7 @@ export function archive(id, value) {
   return show(id)
 }
 
-export function propose(id, json) {
+export function propose(id, json, title) {
   show(id)
   const matches = JSON.parse(json)
   const known = new Set(repos().map(r => r.id))
@@ -103,7 +109,9 @@ export function propose(id, json) {
     !Number.isFinite(m.score) || !Array.isArray(m.terms) || m.terms.some(t => typeof t !== 'string'))) {
     throw Error('Invalid repository proposal.')
   }
-  db.prepare('UPDATE items SET proposal=? WHERE id=?').run(JSON.stringify(matches), id)
+  if (title && (title.length > 90 || /[\r\n]/.test(title))) throw Error('Invalid work item title.')
+  db.prepare('UPDATE items SET proposal=?, title=COALESCE(?, title) WHERE id=?')
+    .run(JSON.stringify(matches), title || null, id)
   return show(id)
 }
 
