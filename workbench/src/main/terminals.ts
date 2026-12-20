@@ -27,31 +27,45 @@ export async function refreshSession(id: string) {
   if (terminals.get(id)?.session) await wb('prepare-session', id)
 }
 
-export async function openTerminal(event: IpcMainInvokeEvent, id: string, repo: string, cols: number, rows: number) {
+export async function openTerminal(
+  event: IpcMainInvokeEvent,
+  id: string,
+  repo: string,
+  cols: number,
+  rows: number,
+) {
   closeTerminal(id)
   const pending = {}
   terminals.set(id, pending)
-  let session = '', cwd = homedir()
-  if (id && !repo && await hasHerdr()) {
+  let session = '',
+    cwd = homedir()
+  if (id && !repo && (await hasHerdr())) {
     const prepared = await wb('prepare-session', id)
     session = prepared.session
     cwd = prepared.cwd
   } else {
     const item = id ? await wb('show', id) : null
-    const tree = repo ? item?.trees.find(t => t.id === repo) : item?.trees[0]
+    const tree = repo ? item?.trees.find((t) => t.id === repo) : item?.trees[0]
     if (repo && !tree) throw Error('Unknown worktree')
     cwd = tree?.path ?? cwd
   }
   if (terminals.get(id) !== pending || event.sender.isDestroyed()) return
-  const child = fork(join(workers, 'terminal.ts'), [session, String(cols), String(rows), herdrPath || ''], {
-    execPath: node, cwd, windowsHide: true
-  })
+  const child = fork(
+    join(workers, 'terminal.ts'),
+    [session, String(cols), String(rows), herdrPath || ''],
+    {
+      execPath: node,
+      cwd,
+      windowsHide: true,
+    },
+  )
   terminals.set(id, { child, session })
   const send = (data: unknown) => {
-    if (terminals.get(id)?.child === child && !event.sender.isDestroyed()) event.sender.send('output', id, data)
+    if (terminals.get(id)?.child === child && !event.sender.isDestroyed())
+      event.sender.send('output', id, data)
   }
   child.on('message', send)
-  child.on('error', e => send({ error: e.message }))
+  child.on('error', (e) => send({ error: e.message }))
   child.on('exit', () => {
     send({ exit: true })
     if (terminals.get(id)?.child === child) terminals.delete(id)

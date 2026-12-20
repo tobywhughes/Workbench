@@ -5,8 +5,13 @@ import { handleProviderRequest } from './providers.ts'
 import { closeTerminal, openTerminal, refreshSession, sendInput } from './terminals.ts'
 
 // Electron's generic handler otherwise drops both the argument and result types.
-function handle<K extends keyof WorkbenchApi>(channel: K,
-  listener: (event: IpcMainInvokeEvent, ...args: Parameters<WorkbenchApi[K]>) => ReturnType<WorkbenchApi[K]>) {
+function handle<K extends keyof WorkbenchApi>(
+  channel: K,
+  listener: (
+    event: IpcMainInvokeEvent,
+    ...args: Parameters<WorkbenchApi[K]>
+  ) => ReturnType<WorkbenchApi[K]>,
+) {
   ipcMain.handle(channel, listener)
 }
 
@@ -16,14 +21,16 @@ export function registerIpc() {
   handle('models', () => wb('models'))
   handle('setModel', (_, model) => {
     if (model === null) return wb('model', 'local')
-    if (typeof model?.provider !== 'string' || typeof model.modelId !== 'string') throw Error('Invalid model')
+    if (typeof model?.provider !== 'string' || typeof model.modelId !== 'string')
+      throw Error('Invalid model')
     return wb('model', model.provider, model.modelId)
   })
-  handle('register', async event => {
+  handle('register', async (event) => {
     const parent = BrowserWindow.fromWebContents(event.sender)
     if (!parent) return
     const { filePaths } = await dialog.showOpenDialog(parent, {
-      title: 'Register Git repository', properties: ['openDirectory']
+      title: 'Register Git repository',
+      properties: ['openDirectory'],
     })
     if (filePaths.length) return wb('register', filePaths[0])
   })
@@ -37,7 +44,7 @@ export function registerIpc() {
   })
   handle('archive', (_, id, archived) => wb(archived ? 'archive' : 'restore', id))
   handle('reveal', async (_, id, repo) => {
-    const tree = (await wb('show', id)).trees.find(t => t.id === repo)
+    const tree = (await wb('show', id)).trees.find((t) => t.id === repo)
     if (tree) {
       const message = await shell.openPath(tree.path)
       if (message) throw Error(message)

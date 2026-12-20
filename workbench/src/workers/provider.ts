@@ -5,7 +5,9 @@ import { changeProvider, providerCatalog } from '../../../workbench-durable/prov
 
 // One short-lived Node process per open Providers tab. Pi owns the credential
 // store and any OAuth callback server. Never put credentials in argv or logs.
-const send = (data: ProviderWorkerEvent) => { if (process.connected) process.send?.(data) }
+const send = (data: ProviderWorkerEvent) => {
+  if (process.connected) process.send?.(data)
+}
 let runtime: Awaited<ReturnType<typeof piRuntime>>
 let operation: AbortController | undefined
 let pending: { token: number; answer(value: string): void } | undefined
@@ -13,7 +15,7 @@ let sequence = 0
 
 async function refresh() {
   runtime = await piRuntime({ refreshOnCreate: false })
-  send({ type: 'catalog', ...await providerCatalog(runtime) })
+  send({ type: 'catalog', ...(await providerCatalog(runtime)) })
 }
 
 function prompt(request: AuthPrompt) {
@@ -27,14 +29,24 @@ function prompt(request: AuthPrompt) {
     cancel.throwIfAborted()
     const abort = () => reject(cancel.reason)
     cancel.addEventListener('abort', abort, { once: true })
-    pending = { token, answer(value) {
-      if (options && !options.some(o => o.id === value)) return
-      cancel.removeEventListener('abort', abort)
-      if (type === 'secret' && value.trim().startsWith('!')) reject(Error('Expected a literal secret'))
-      else resolve(value.trim())
-    } }
-    send({ type: 'prompt', token, input: type, message, placeholder,
-      options: options?.map(({ id, label }) => ({ id, label })) })
+    pending = {
+      token,
+      answer(value) {
+        if (options && !options.some((o) => o.id === value)) return
+        cancel.removeEventListener('abort', abort)
+        if (type === 'secret' && value.trim().startsWith('!'))
+          reject(Error('Expected a literal secret'))
+        else resolve(value.trim())
+      },
+    }
+    send({
+      type: 'prompt',
+      token,
+      input: type,
+      message,
+      placeholder,
+      options: options?.map(({ id, label }) => ({ id, label })),
+    })
   }).finally(() => {
     if (pending?.token === token) pending = undefined
   })
@@ -42,8 +54,11 @@ function prompt(request: AuthPrompt) {
 
 function notify(event: AuthEvent) {
   if (event.type === 'auth_url' || event.type === 'device_code') {
-    send(event.type === 'auth_url' ? { type: 'browser', url: event.url }
-      : { type: 'browser', url: event.verificationUri, code: event.userCode })
+    send(
+      event.type === 'auth_url'
+        ? { type: 'browser', url: event.url }
+        : { type: 'browser', url: event.verificationUri, code: event.userCode },
+    )
   } else if (event.type === 'info' || event.type === 'progress') {
     send({ type: 'info', message: event.message })
   }
@@ -57,7 +72,11 @@ async function change(id: string, action: AuthMethod | 'disconnect') {
     await refresh()
   } catch {
     if (operation.signal.aborted) send({ type: 'cancelled' })
-    else send({ type: 'error', message: 'Pi could not update this provider. Check your credentials and try again.' })
+    else
+      send({
+        type: 'error',
+        message: 'Pi could not update this provider. Check your credentials and try again.',
+      })
   } finally {
     operation = undefined
   }
@@ -65,7 +84,12 @@ async function change(id: string, action: AuthMethod | 'disconnect') {
 
 process.on('message', (event: ProviderRequest) => {
   if (event.type === 'change') void change(event.id, event.action)
-  if (event.type === 'answer' && pending && event.token === pending.token && typeof event.value === 'string') {
+  if (
+    event.type === 'answer' &&
+    pending &&
+    event.token === pending.token &&
+    typeof event.value === 'string'
+  ) {
     pending.answer(event.value)
   }
   if (event.type === 'cancel') operation?.abort()
@@ -73,4 +97,6 @@ process.on('message', (event: ProviderRequest) => {
 process.on('disconnect', () => {
   operation?.abort()
 })
-refresh().catch(() => send({ type: 'error', message: 'Could not read Pi providers. Check your Pi configuration.' }))
+refresh().catch(() =>
+  send({ type: 'error', message: 'Could not read Pi providers. Check your Pi configuration.' }),
+)

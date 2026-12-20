@@ -13,12 +13,17 @@ const server = await createServer({
   server: { host: '127.0.0.1', hmr: hot },
   // Only the React refresh preamble needs an inline script in development.
   html: { cspNonce: nonce },
-  plugins: [{
-    name: 'workbench-dev-csp',
-    transformIndexHtml(html) {
-      return html.replace("default-src 'self';", `default-src 'self'; script-src 'self' 'nonce-${nonce}';`)
-    }
-  }]
+  plugins: [
+    {
+      name: 'workbench-dev-csp',
+      transformIndexHtml(html) {
+        return html.replace(
+          "default-src 'self';",
+          `default-src 'self'; script-src 'self' 'nonce-${nonce}';`,
+        )
+      },
+    },
+  ],
 })
 await server.listen()
 const address = server.httpServer?.address()
@@ -32,10 +37,10 @@ let stopping = false
 function launch() {
   child = spawn(electron, ['.'], {
     env: { ...process.env, WORKBENCH_DEV_PORT: port },
-    stdio: ['ignore', 'inherit', 'inherit', 'ipc']
+    stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
   })
-  child.on('error', error => console.error(error))
-  child.once('close', async code => {
+  child.on('error', (error) => console.error(error))
+  child.once('close', async (code) => {
     if (restarting && !stopping) {
       restarting = false
       return launch()
@@ -73,12 +78,12 @@ function stop() {
 }
 
 if (hot) {
-  const directories = ['src/main', 'src/preload', 'src/workers'].map(dir => resolve(dir))
-  const files = ['eventide-flat.json', '../workbench-cli/herdr.ts'].map(file => resolve(file))
+  const directories = ['src/main', 'src/preload', 'src/workers'].map((dir) => resolve(dir))
+  const files = ['eventide-flat.json', '../workbench-cli/herdr.ts'].map((file) => resolve(file))
   server.watcher.add([...directories, ...files])
-  server.watcher.on('change', file => {
+  server.watcher.on('change', (file) => {
     const path = resolve(file)
-    if (!files.includes(path) && !directories.some(dir => path.startsWith(dir + sep))) return
+    if (!files.includes(path) && !directories.some((dir) => path.startsWith(dir + sep))) return
     clearTimeout(restartTimer)
     restartTimer = setTimeout(restart, 150)
   })
@@ -87,7 +92,7 @@ if (hot) {
 await buildElectron()
 launch()
 process.stdin.setRawMode?.(true)
-process.stdin.on('data', data => {
+process.stdin.on('data', (data) => {
   const key = data.toString().trim().toLowerCase()
   if (key === 'r') void restart()
   if (key === 'q' || key === '\x03') stop()

@@ -27,41 +27,69 @@ const reply = Promise.withResolvers<void>()
 const server = createServer(async (request, response) => {
   request.resume()
   await reply.promise
-  const content = JSON.stringify({ title: 'Refund retries', summary: 'Only the checkout service processes refunds.',
-    matches: [{ index: 0, reason: 'Handles billing and refunds' }] })
-  const chunk = { id: 'test', model: 'rank', object: 'chat.completion.chunk',
-    choices: [{ index: 0, delta: { role: 'assistant', content }, finish_reason: 'stop' }] }
+  const content = JSON.stringify({
+    title: 'Refund retries',
+    summary: 'Only the checkout service processes refunds.',
+    matches: [{ index: 0, reason: 'Handles billing and refunds' }],
+  })
+  const chunk = {
+    id: 'test',
+    model: 'rank',
+    object: 'chat.completion.chunk',
+    choices: [{ index: 0, delta: { role: 'assistant', content }, finish_reason: 'stop' }],
+  }
   response.writeHead(200, { 'Content-Type': 'text/event-stream' })
   response.end('data: ' + JSON.stringify(chunk) + '\n\ndata: [DONE]\n\n')
 })
 
 function checkSpaces(item: Item) {
-  const { workspaces, panes }: HerdrSnapshot = JSON.parse(execFileSync(herdr, ['--session', item.session, 'api', 'snapshot'], {
-    env, encoding: 'utf8', timeout: 5000
-  })).result.snapshot
-  const expected = [{ name: 'coordinator', path: join(env.WORKBENCH_HOME, 'worktrees', item.id) }, ...item.trees]
+  const { workspaces, panes }: HerdrSnapshot = JSON.parse(
+    execFileSync(herdr, ['--session', item.session, 'api', 'snapshot'], {
+      env,
+      encoding: 'utf8',
+      timeout: 5000,
+    }),
+  ).result.snapshot
+  const expected = [
+    { name: 'coordinator', path: join(env.WORKBENCH_HOME, 'worktrees', item.id) },
+    ...item.trees,
+  ]
   assert.equal(workspaces.length, expected.length)
   assert.equal(panes.length, expected.length)
   for (const { name, path } of expected) {
-    const space = workspaces.find(w => w.label === name)
-    assert.ok(space && panes.some(p => p.workspace_id === space.workspace_id && p.cwd && relative(p.cwd, path) === ''),
-      name + ' at ' + path)
+    const space = workspaces.find((w) => w.label === name)
+    assert.ok(
+      space &&
+        panes.some(
+          (p) => p.workspace_id === space.workspace_id && p.cwd && relative(p.cwd, path) === '',
+        ),
+      name + ' at ' + path,
+    )
   }
-  return workspaces.map(w => ({ ...w, terminal_id: panes.find(p => p.workspace_id === w.workspace_id)?.terminal_id }))
+  return workspaces.map((w) => ({
+    ...w,
+    terminal_id: panes.find((p) => p.workspace_id === w.workspace_id)?.terminal_id,
+  }))
 }
 
 try {
   wb('register', repo('checkout', 'billing refunds'))
   wb('register', repo('docs', 'documentation'))
   if (screenshots) mkdirSync(screenshots, { recursive: true })
-  app = await electron.launch({ args: [resolve('workbench'), '--user-data-dir=' + join(dir, 'profile')], env })
+  app = await electron.launch({
+    args: [resolve('workbench'), '--user-data-dir=' + join(dir, 'profile')],
+    env,
+  })
   const page = await app.firstWindow()
   page.setDefaultTimeout(12000)
-  page.on('pageerror', error => errors.push(error.message))
-  const snap = (name: string) => screenshots && page.screenshot({ path: join(screenshots, name + '.png') })
+  page.on('pageerror', (error) => errors.push(error.message))
+  const snap = (name: string) =>
+    screenshots && page.screenshot({ path: join(screenshots, name + '.png') })
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await button('2 repositories').waitFor()
-  const workspace = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--base').trim())
+  const workspace = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--base').trim(),
+  )
   assert.equal(workspace, palette.base)
   await snap('home')
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(850, 600))
@@ -104,8 +132,10 @@ try {
   const screen = page.locator('.xterm-screen')
   if (testHerdr) {
     await page.getByText('herdr · ' + session).waitFor()
-    await page.waitForFunction(() => document.querySelector('.xterm-rows')?.textContent.includes('checkout'))
-    assert.equal(checkSpaces(item).find(p => p.focused)?.label, 'coordinator')
+    await page.waitForFunction(() =>
+      document.querySelector('.xterm-rows')?.textContent.includes('checkout'),
+    )
+    assert.equal(checkSpaces(item).find((p) => p.focused)?.label, 'coordinator')
   } else {
     await page.getByLabel('Terminal target').selectOption(item.trees[0].id)
     await page.locator('.console .tools').filter({ hasText: 'Local shell' }).waitFor()
@@ -115,12 +145,17 @@ try {
   await screen.click()
   if (testHerdr) {
     await page.keyboard.press('Escape')
-    await page.waitForFunction(() => !document.querySelector('.xterm-rows')?.textContent.includes('agent integrations'))
+    await page.waitForFunction(
+      () => !document.querySelector('.xterm-rows')?.textContent.includes('agent integrations'),
+    )
   }
   await page.keyboard.type('echo WORKBENCH_OK')
   await page.keyboard.press('Enter')
-  await page.waitForFunction(() => [...document.querySelectorAll('.xterm-rows > div')]
-    .some(row => row.textContent.split('│').at(-1)?.trim() === 'WORKBENCH_OK'))
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('.xterm-rows > div')].some(
+      (row) => row.textContent.split('│').at(-1)?.trim() === 'WORKBENCH_OK',
+    ),
+  )
   await snap('terminal')
   await button('Orchestrator').click()
   await button('Show all repositories (1)').click()
@@ -132,12 +167,17 @@ try {
   if (testHerdr) {
     const updated = wb('show', item.id)
     assert.equal(updated.trees.length, 2)
-    const ids = () => checkSpaces(updated).map(p => p.terminal_id).sort((a, b) => (a ?? '').localeCompare(b ?? ''))
+    const ids = () =>
+      checkSpaces(updated)
+        .map((p) => p.terminal_id)
+        .sort((a, b) => (a ?? '').localeCompare(b ?? ''))
     const before = ids()
     assert.equal(wb('prepare-session', item.id).cwd, updated.directory)
     await button('Terminal').click()
     await page.getByTitle('Reconnect terminal').click()
-    await page.waitForFunction(() => document.querySelector('.xterm-rows')?.textContent.includes('docs'))
+    await page.waitForFunction(() =>
+      document.querySelector('.xterm-rows')?.textContent.includes('docs'),
+    )
     assert.deepEqual(ids(), before)
     await snap('reconnected')
     await button('Orchestrator').click()
@@ -155,13 +195,22 @@ try {
   await page.getByRole('searchbox').fill('refunds')
   await page.getByRole('dialog').getByText(item.title).click()
   await page.getByRole('heading', { name: item.title, exact: true }).waitFor()
-  await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
   const address = server.address()
   assert.ok(address && typeof address !== 'string')
-  await writeFile(join(env.PI_CODING_AGENT_DIR, 'models.json'), JSON.stringify({
-    providers: { 'test-provider': { baseUrl: 'http://127.0.0.1:' + address.port + '/v1', api: 'openai-completions',
-      apiKey: 'test', models: [{ id: 'rank', name: 'Repository ranker' }] } }
-  }))
+  await writeFile(
+    join(env.PI_CODING_AGENT_DIR, 'models.json'),
+    JSON.stringify({
+      providers: {
+        'test-provider': {
+          baseUrl: 'http://127.0.0.1:' + address.port + '/v1',
+          api: 'openai-completions',
+          apiKey: 'test',
+          models: [{ id: 'rank', name: 'Repository ranker' }],
+        },
+      },
+    }),
+  )
   await button('Settings').click()
   const settings = page.getByRole('dialog')
   const tab = (name: string) => settings.getByRole('button', { name, exact: true })
@@ -187,7 +236,8 @@ try {
   await snap('add-provider')
   await tab('Save in Pi').click()
   await settings.getByText('Managed by Pi').waitFor()
-  const auth = async () => JSON.parse(await readFile(join(env.PI_CODING_AGENT_DIR, 'auth.json'), 'utf8'))
+  const auth = async () =>
+    JSON.parse(await readFile(join(env.PI_CODING_AGENT_DIR, 'auth.json'), 'utf8'))
   assert.equal((await auth()).anthropic.key, 'example-key')
   await snap('providers')
   await tab('Orchestrator').click()
@@ -247,7 +297,9 @@ try {
   server.close()
   if (session) {
     for (const command of ['stop', 'delete']) {
-      try { execFileSync(herdr, ['session', command, session], { env, stdio: 'pipe', timeout: 5000 }) } catch {}
+      try {
+        execFileSync(herdr, ['session', command, session], { env, stdio: 'pipe', timeout: 5000 })
+      } catch {}
     }
   }
   await app?.close()

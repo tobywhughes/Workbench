@@ -6,12 +6,18 @@ import { fixture } from './fixture.ts'
 import { matchRepositories } from '../workbench-durable/match.ts'
 
 test('matching uses whole words and ranks name hits above keywords', () => {
-  const catalog = [{ id: 'a', name: 'ui', hints: 'billing' }, { id: 'b', name: 'BillingAPI', hints: '' }]
-  assert.deepEqual(matchRepositories('Fix billing', catalog).map(m => m.id), ['b', 'a'])
+  const catalog = [
+    { id: 'a', name: 'ui', hints: 'billing' },
+    { id: 'b', name: 'BillingAPI', hints: '' },
+  ]
+  assert.deepEqual(
+    matchRepositories('Fix billing', catalog).map((m) => m.id),
+    ['b', 'a'],
+  )
   assert.deepEqual(matchRepositories('build new app', catalog), [])
 })
 
-test('work items, discovery, isolated worktrees and non-destructive archive', t => {
+test('work items, discovery, isolated worktrees and non-destructive archive', (t) => {
   const { dir, env, git, repo, wb } = fixture()
   t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 3 }))
   const path = repo('checkout service', 'orders refunds')
@@ -25,7 +31,10 @@ test('work items, discovery, isolated worktrees and non-destructive archive', t 
   assert.notEqual(item.session, other.session)
   assert.deepEqual(wb('suggest', other.id).proposal, [])
   const plan = wb('suggest', item.id)
-  assert.deepEqual(plan.proposal?.map(m => m.id), [service.id])
+  assert.deepEqual(
+    plan.proposal?.map((m) => m.id),
+    [service.id],
+  )
   assert.deepEqual(wb('suggest', item.id).proposal, plan.proposal)
   assert.ok(existsSync(join(env.WORKBENCH_HOME, 'flows', item.id, 'discovery.sqlite')))
   assert.deepEqual(plan.trees, [])

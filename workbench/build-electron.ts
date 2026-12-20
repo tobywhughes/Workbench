@@ -14,10 +14,10 @@ export async function buildElectron() {
       lib: {
         entry: { main: 'src/main/index.ts', preload: 'src/preload/index.ts' },
         formats: ['cjs'],
-        fileName: (_, name) => name + '.cjs'
+        fileName: (_, name) => name + '.cjs',
       },
-      rolldownOptions: { external: [/^node:/, 'electron'] }
-    }
+      rolldownOptions: { external: [/^node:/, 'electron'] },
+    },
   })
 }
 

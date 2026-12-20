@@ -6,4 +6,4 @@ import './style.css'
 for (const [key, value] of Object.entries(palette)) {
   document.documentElement.style.setProperty('--' + key, value)
 }
-createRoot(document.getElementById('root')!).render(<App/>)
+createRoot(document.getElementById('root')!).render(<App />)

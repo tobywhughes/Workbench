@@ -5,7 +5,7 @@ import { test } from 'node:test'
 
 test('installable skills have matching names and descriptions', () => {
   const root = join(import.meta.dirname, 'skills')
-  const skills = readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory())
+  const skills = readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory())
   assert.ok(skills.length)
   for (const skill of skills) {
     const file = join(root, skill.name, 'SKILL.md')

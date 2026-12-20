@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fixture } from './fixture.ts'
 
-test('an interrupted save resumes with the checkpointed catalog', async t => {
+test('an interrupted save resumes with the checkpointed catalog', async (t) => {
   const { dir, env, wb, repo } = fixture()
   t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 5 }))
   const source = repo('service', 'refunds')
@@ -16,7 +16,9 @@ test('an interrupted save resumes with the checkpointed catalog', async t => {
   const item = wb('create', 'Investigate refunds')
   const proxy = join(dir, 'pause-before-write.ts')
   const marker = join(dir, 'saving')
-  writeFileSync(proxy, `
+  writeFileSync(
+    proxy,
+    `
     import { writeFileSync, existsSync } from 'node:fs'
     import { setTimeout as delay } from 'node:timers/promises'
     if (process.argv[2] === 'propose') {
@@ -25,12 +27,24 @@ test('an interrupted save resumes with the checkpointed catalog', async t => {
     } else {
       await import(${JSON.stringify(new URL('../workbench-cli/bin.ts', import.meta.url).href)})
     }
-  `)
+  `,
+  )
   const release = join(dir, 'release')
-  const runner = spawn(process.execPath, ['--input-type=module', '-e', `
+  const runner = spawn(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `
     import { suggest } from 'workbench-durable'
     await suggest({ home: process.env.WORKBENCH_HOME, id: process.env.ITEM, cli: process.env.PROXY })
-  `], { env: { ...env, ITEM: item.id, PROXY: proxy, MARKER: marker, RELEASE: release }, windowsHide: true })
+  `,
+    ],
+    {
+      env: { ...env, ITEM: item.id, PROXY: proxy, MARKER: marker, RELEASE: release },
+      windowsHide: true,
+    },
+  )
   const exited = once(runner, 'exit')
   try {
     for (let i = 0; i < 150 && !existsSync(marker) && runner.exitCode === null; i++) await delay(50)

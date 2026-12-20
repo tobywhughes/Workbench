@@ -15,12 +15,17 @@ export function closeProviders(sender: WebContents) {
   if (session?.child.connected) session.child.disconnect()
 }
 
-export function handleProviderRequest(sender: WebContents, request: ProviderRequest | { type: 'open' | 'close' }) {
+export function handleProviderRequest(
+  sender: WebContents,
+  request: ProviderRequest | { type: 'open' | 'close' },
+) {
   if (request.type === 'close') return closeProviders(sender)
   if (request.type === 'open') {
     closeProviders(sender)
     const child = fork(join(workers, 'provider.ts'), [], {
-      execPath: node, windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'ipc']
+      execPath: node,
+      windowsHide: true,
+      stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
     })
     const session: ProviderSession = { child, url: null }
     providerSessions.set(sender, session)
@@ -28,7 +33,10 @@ export function handleProviderRequest(sender: WebContents, request: ProviderRequ
     const fail = () => {
       if (!active()) return
       closeProviders(sender)
-      sender.send('provider-event', { type: 'error', message: 'Could not start Pi. Reopen Providers to retry.' })
+      sender.send('provider-event', {
+        type: 'error',
+        message: 'Could not start Pi. Reopen Providers to retry.',
+      })
     }
     child.once('error', fail)
     child.once('exit', fail)
@@ -37,7 +45,11 @@ export function handleProviderRequest(sender: WebContents, request: ProviderRequ
       if (event.type === 'browser') {
         if (!URL.canParse(event.url) || new URL(event.url).protocol !== 'https:') return fail()
         session.url = event.url
-        return sender.send('provider-event', { type: 'browser', host: new URL(event.url).host, code: event.code })
+        return sender.send('provider-event', {
+          type: 'browser',
+          host: new URL(event.url).host,
+          code: event.code,
+        })
       }
       if (['catalog', 'cancelled', 'error'].includes(event.type)) session.url = null
       sender.send('provider-event', event)
@@ -48,7 +60,8 @@ export function handleProviderRequest(sender: WebContents, request: ProviderRequ
   if (!session?.child.connected) return
   if (request.type === 'browser' && session.url) {
     shell.openExternal(session.url).catch(() => {
-      if (!sender.isDestroyed()) sender.send('provider-event', { type: 'info', message: 'Could not open the browser.' })
+      if (!sender.isDestroyed())
+        sender.send('provider-event', { type: 'info', message: 'Could not open the browser.' })
     })
   } else if (['answer', 'change', 'cancel'].includes(request.type)) session.child.send(request)
 }

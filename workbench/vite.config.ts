@@ -5,5 +5,5 @@ export default defineConfig({
   root: 'src/renderer',
   base: './',
   plugins: [react()],
-  build: { outDir: '../../dist', emptyOutDir: true, target: 'chrome140' }
+  build: { outDir: '../../dist', emptyOutDir: true, target: 'chrome140' },
 })

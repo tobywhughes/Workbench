@@ -15,15 +15,22 @@ test('generate a title with an empty catalog and reject invalid investigation re
   let reply: { title: string; matches: never[] } | Search = { title: 'Contact page', matches: [] }
   const runtime = {
     getAvailableSnapshot: () => [{ provider: 'test', id: 'rank' }],
-    completeSimple: async () => ({ stopReason: 'stop', content: [{ type: 'text', text: JSON.stringify(reply) }] })
+    completeSimple: async () => ({
+      stopReason: 'stop',
+      content: [{ type: 'text', text: JSON.stringify(reply) }],
+    }),
   }
-  const rank = (repos: Repo[], evidence?: Evidence[]) => rankWithModel(runtime, selected, 'Please change our contact page', repos, evidence)
+  const rank = (repos: Repo[], evidence?: Evidence[]) =>
+    rankWithModel(runtime, selected, 'Please change our contact page', repos, evidence)
   assert.deepEqual(await rank([]), reply)
   reply.title = 'Update the contact page layout'
   assert.deepEqual(await rank([]), { title: 'Update contact page', matches: [] })
   reply = { inspect: [0], terms: ['contact'] }
   await assert.rejects(rank([]), /final selection is required/)
-  await assert.rejects(rank([{ id: 'site', name: 'site', path: '.', hints: '' }], [{ index: 0, terms: ['contact'] }]), /final selection is required/)
+  await assert.rejects(
+    rank([{ id: 'site', name: 'site', path: '.', hints: '' }], [{ index: 0, terms: ['contact'] }]),
+    /final selection is required/,
+  )
 })
 
 test('single-repo discovery separates Codex commentary and retries an invalid index once', async () => {
@@ -33,18 +40,34 @@ test('single-repo discovery separates Codex commentary and retries an invalid in
     getAvailableSnapshot: () => [{ provider: 'test', id: 'rank' }],
     completeSimple: async (_: unknown, { systemPrompt }: { systemPrompt: string }) => {
       prompts.push(systemPrompt)
-      return { stopReason: 'stop', content: [
-        { type: 'text', text: 'Checking the website.', textSignature: '{"v":1,"id":"a","phase":"commentary"}' },
-        { type: 'text', textSignature: '{"v":1,"id":"b","phase":"final_answer"}',
-          text: JSON.stringify({ title: 'Website chat', matches: [
-            { index: prompts.length === 1 ? 1 : 0, reason: 'Website frontend' }
-          ] }) }
-      ] }
-    }
+      return {
+        stopReason: 'stop',
+        content: [
+          {
+            type: 'text',
+            text: 'Checking the website.',
+            textSignature: '{"v":1,"id":"a","phase":"commentary"}',
+          },
+          {
+            type: 'text',
+            textSignature: '{"v":1,"id":"b","phase":"final_answer"}',
+            text: JSON.stringify({
+              title: 'Website chat',
+              matches: [{ index: prompts.length === 1 ? 1 : 0, reason: 'Website frontend' }],
+            }),
+          },
+        ],
+      }
+    },
   }
-  const result = await rankWithModel(runtime, { provider: 'test', modelId: 'rank' },
-    'Add chat to the Assensio website', [{ name: 'assensio-website', id: 'site', hints: '' }], undefined,
-    (kind, message) => activity.push({ kind, message }))
+  const result = await rankWithModel(
+    runtime,
+    { provider: 'test', modelId: 'rank' },
+    'Add chat to the Assensio website',
+    [{ name: 'assensio-website', id: 'site', hints: '' }],
+    undefined,
+    (kind, message) => activity.push({ kind, message }),
+  )
   assert.equal(prompts.length, 2)
   assert.match(prompts[0], /only valid repository index is the number 0/)
   assert.match(prompts[1], /invalid repository index/)
@@ -55,7 +78,7 @@ test('single-repo discovery separates Codex commentary and retries an invalid in
   assert.equal(result.title, 'Website chat')
 })
 
-test('Pi provider settings drive durable discovery without exposing credentials or paths', async t => {
+test('Pi provider settings drive durable discovery without exposing credentials or paths', async (t) => {
   const { wb, repo, dir, env } = fixture()
   t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 4 }))
   const calls: { body: string; auth?: string }[] = []
@@ -64,36 +87,61 @@ test('Pi provider settings drive durable discovery without exposing credentials 
     let body = ''
     for await (const chunk of req) body += chunk
     calls.push({ body, auth: req.headers.authorization })
-    const content = JSON.stringify(calls.length === 1 ? { inspect: [0], terms: ['refund'] } :
-      { title: 'Reverse the payment', summary: 'The billing package supports refunds.',
-        matches: [{ index, reason: 'Owns refund handling' }] })
+    const content = JSON.stringify(
+      calls.length === 1
+        ? { inspect: [0], terms: ['refund'] }
+        : {
+            title: 'Reverse the payment',
+            summary: 'The billing package supports refunds.',
+            matches: [{ index, reason: 'Owns refund handling' }],
+          },
+    )
     res.writeHead(200, { 'Content-Type': 'text/event-stream' })
-    const chunk = { id: 'test', model: 'rank', object: 'chat.completion.chunk',
-      choices: [{ index: 0, delta: { role: 'assistant', content }, finish_reason: 'stop' }] }
+    const chunk = {
+      id: 'test',
+      model: 'rank',
+      object: 'chat.completion.chunk',
+      choices: [{ index: 0, delta: { role: 'assistant', content }, finish_reason: 'stop' }],
+    }
     res.end('data: ' + JSON.stringify(chunk) + '\n\ndata: [DONE]\n\n')
   })
-  await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
   const address = server.address()
   assert.ok(address && typeof address !== 'string')
   t.after(() => server.close())
   const provider = 'workbench-test'
   const model = { provider, modelId: 'rank' }
-  await writeFile(join(env.PI_CODING_AGENT_DIR, 'models.json'), JSON.stringify({
-    providers: { [provider]: { baseUrl: 'http://127.0.0.1:' + address.port + '/v1',
-      api: 'openai-completions', apiKey: 'fixture-key', models: [{ id: 'rank' }] } }
-  }))
+  await writeFile(
+    join(env.PI_CODING_AGENT_DIR, 'models.json'),
+    JSON.stringify({
+      providers: {
+        [provider]: {
+          baseUrl: 'http://127.0.0.1:' + address.port + '/v1',
+          api: 'openai-completions',
+          apiKey: 'fixture-key',
+          models: [{ id: 'rank' }],
+        },
+      },
+    }),
+  )
   const catalog = wb('models')
   assert.equal(catalog.model, null)
-  assert.ok(catalog.models.some(m => m.provider === provider && m.modelId === 'rank'))
+  assert.ok(catalog.models.some((m) => m.provider === provider && m.modelId === 'rank'))
   assert.ok(!JSON.stringify(catalog).includes('fixture-key'))
   assert.deepEqual(wb('model', provider, 'rank').model, model)
   assert.deepEqual(wb('model').model, model)
   const source = wb('register', repo('billing', 'private refund implementation'), 'payments')
   const item = wb('create', 'Reverse a transaction')
-  const suggest = () => promisify(execFile)(process.execPath, [resolve('workbench-cli/bin.ts'), 'suggest', item.id],
-    { env, windowsHide: true, timeout: 30000 })
+  const suggest = () =>
+    promisify(execFile)(process.execPath, [resolve('workbench-cli/bin.ts'), 'suggest', item.id], {
+      env,
+      windowsHide: true,
+      timeout: 30000,
+    })
   await suggest()
-  const followup = JSON.parse(calls[1].body).messages.find((m: { role: string }) => m.role === 'user')
+  const followup = JSON.parse(calls[1].body).messages.find(
+    (m: { role: string }) => m.role === 'user',
+  )
   assert.deepEqual(JSON.parse(followup.content).evidence[0].contentMatches, ['package.json'])
   assert.doesNotMatch(calls[1].body, /private refund implementation/)
   assert.equal(calls[0].auth, 'Bearer fixture-key')
@@ -108,12 +156,17 @@ test('Pi provider settings drive durable discovery without exposing credentials 
   assert.equal(saved.proposal?.[0].reason, 'Owns refund handling')
   assert.deepEqual(saved.trees, [])
   const history = wb('activity', item.id)
-  assert.deepEqual(history.map(row => row.kind),
-    ['start', 'catalog', 'model', 'search', 'files', 'model', 'title', 'summary', 'match', 'done'])
-  assert.match(history.find(row => row.kind === 'files')!.message, /package.json/)
-  assert.match(history.find(row => row.kind === 'summary')!.message, /supports refunds/)
-  assert.match(history.find(row => row.kind === 'match')!.message, /Owns refund handling/)
-  assert.doesNotMatch(JSON.stringify(history), /private refund implementation|fixture-key|Reverse a transaction/)
+  assert.deepEqual(
+    history.map((row) => row.kind),
+    ['start', 'catalog', 'model', 'search', 'files', 'model', 'title', 'summary', 'match', 'done'],
+  )
+  assert.match(history.find((row) => row.kind === 'files')!.message, /package.json/)
+  assert.match(history.find((row) => row.kind === 'summary')!.message, /supports refunds/)
+  assert.match(history.find((row) => row.kind === 'match')!.message, /Owns refund handling/)
+  assert.doesNotMatch(
+    JSON.stringify(history),
+    /private refund implementation|fixture-key|Reverse a transaction/,
+  )
   assert.deepEqual(wb('activity', wb('create', 'Another task').id), [])
   index = 99
   await assert.rejects(suggest(), /after retry.*invalid repository index/)

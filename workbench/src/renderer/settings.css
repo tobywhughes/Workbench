@@ -2,53 +2,185 @@ dialog:has(.settings) {
   width: min(830px, 94vw);
   max-height: calc(100vh - 72px);
 }
-.dialog-body:has(.settings) { padding: 20px 26px 0 }
-.dialog-body:has(.settings) > .row:first-child { margin-bottom: 6px }
-.settings nav { padding: 0; gap: 26px }
-.settings nav button.active { color: var(--text) }
-.settings nav button.active:after { background: var(--lavender) }
-.settings-page, .providers { height: clamp(300px, 48vh, 358px) }
-.settings-page { padding: 24px 0; overflow-y: auto }
-.settings-page > button { margin-top: 14px }
-.settings-page .entry { padding-top: 0 }
-.settings-page .model-settings { padding: 0; background: none; border: none }
-.providers { display: grid; grid-template-columns: 29% minmax(0, 1fr) }
-.provider-list { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line) }
-.provider-rows { flex: 1; padding: 18px 14px 12px 0; overflow-y: auto }
-.provider-rows button, .provider-choice {
-  height: 42px; gap: 12px; text-align: left; font-size: 14px; width: 100%; margin-bottom: 3px;
+.dialog-body:has(.settings) {
+  padding: 20px 26px 0;
 }
-.provider-rows button[aria-pressed=true] { background: var(--surface); color: var(--text) }
-.provider-list > button { color: var(--lavender); margin: 12px 14px 16px 0 }
-.provider-details { min-width: 0; padding: 22px 4px 24px 26px; overflow-y: auto }
+.dialog-body:has(.settings) > .row:first-child {
+  margin-bottom: 6px;
+}
+.settings nav {
+  padding: 0;
+  gap: 26px;
+}
+.settings nav button.active {
+  color: var(--text);
+}
+.settings nav button.active:after {
+  background: var(--lavender);
+}
+.settings-page,
+.providers {
+  height: clamp(300px, 48vh, 358px);
+}
+.settings-page {
+  padding: 24px 0;
+  overflow-y: auto;
+}
+.settings-page > button {
+  margin-top: 14px;
+}
+.settings-page .entry {
+  padding-top: 0;
+}
+.settings-page .model-settings {
+  padding: 0;
+  background: none;
+  border: none;
+}
+.providers {
+  display: grid;
+  grid-template-columns: 29% minmax(0, 1fr);
+}
+.provider-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+}
+.provider-rows {
+  flex: 1;
+  padding: 18px 14px 12px 0;
+  overflow-y: auto;
+}
+.provider-rows button,
+.provider-choice {
+  height: 42px;
+  gap: 12px;
+  text-align: left;
+  font-size: 14px;
+  width: 100%;
+  margin-bottom: 3px;
+}
+.provider-rows button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+}
+.provider-list > button {
+  color: var(--lavender);
+  margin: 12px 14px 16px 0;
+}
+.provider-details {
+  min-width: 0;
+  padding: 22px 4px 24px 26px;
+  overflow-y: auto;
+}
 .provider-details h3 {
-  display: flex; gap: 12px; align-items: center; font-size: 20px; letter-spacing: -.4px;
-  margin: 0 0 18px; font-weight: 600;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 20px;
+  letter-spacing: -0.4px;
+  margin: 0 0 18px;
+  font-weight: 600;
 }
-.provider-details h3 svg { width: 24px; height: 24px; flex: none; color: var(--lavender) }
-.provider-details dl { margin: 0 0 16px; border-top: 1px solid var(--line) }
+.provider-details h3 svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  color: var(--lavender);
+}
+.provider-details dl {
+  margin: 0 0 16px;
+  border-top: 1px solid var(--line);
+}
 .provider-details dl div {
-  display: grid; grid-template-columns: 39% 1fr; gap: 10px; padding: 14px 0;
-  border-bottom: 1px solid var(--line); font-size: 13px;
+  display: grid;
+  grid-template-columns: 39% 1fr;
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
 }
-.provider-details dt { color: var(--sub) }
-.provider-details dd { margin: 0; user-select: text }
-.provider-details [role=alert] { margin: 0 0 12px }
-.provider-search { display: block; position: relative; margin-bottom: 10px }
-.provider-search svg { position: absolute; left: 10px; top: 10px; width: 17px; height: 17px; color: var(--muted) }
-.provider-search input[type=search] { padding: 10px 12px 10px 36px; margin: 0 }
-.provider-choice { border-bottom: 1px solid var(--line); border-radius: 0 }
-.provider-choice svg:last-child { color: var(--muted); width: 14px }
-.provider-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; justify-content: flex-end }
-.provider-actions .disconnect { margin-right: auto; color: var(--error) }
-.provider-details form { margin-top: 12px }
-.provider-details label { color: var(--sub); font-size: 13px }
+.provider-details dt {
+  color: var(--sub);
+}
+.provider-details dd {
+  margin: 0;
+  user-select: text;
+}
+.provider-details [role='alert'] {
+  margin: 0 0 12px;
+}
+.provider-search {
+  display: block;
+  position: relative;
+  margin-bottom: 10px;
+}
+.provider-search svg {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  width: 17px;
+  height: 17px;
+  color: var(--muted);
+}
+.provider-search input[type='search'] {
+  padding: 10px 12px 10px 36px;
+  margin: 0;
+}
+.provider-choice {
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+.provider-choice svg:last-child {
+  color: var(--muted);
+  width: 14px;
+}
+.provider-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+  justify-content: flex-end;
+}
+.provider-actions .disconnect {
+  margin-right: auto;
+  color: var(--error);
+}
+.provider-details form {
+  margin-top: 12px;
+}
+.provider-details label {
+  color: var(--sub);
+  font-size: 13px;
+}
 .provider-details form input {
-  display: block; width: 100%; border: 1px solid var(--edge); border-radius: 7px; margin: 10px 0 14px;
-  background: var(--mantle); color: var(--text); padding: 10px;
+  display: block;
+  width: 100%;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  margin: 10px 0 14px;
+  background: var(--mantle);
+  color: var(--text);
+  padding: 10px;
 }
-.provider-details form button { float: right }
-.provider-details .cancel-auth, .back-providers { color: var(--muted) }
-.back-providers { margin-top: 12px }
-.provider-options button, .provider-browser button { color: var(--lavender); padding-left: 2px }
-.provider-browser code { user-select: text; display: block; margin: 8px 0 }
+.provider-details form button {
+  float: right;
+}
+.provider-details .cancel-auth,
+.back-providers {
+  color: var(--muted);
+}
+.back-providers {
+  margin-top: 12px;
+}
+.provider-options button,
+.provider-browser button {
+  color: var(--lavender);
+  padding-left: 2px;
+}
+.provider-browser code {
+  user-select: text;
+  display: block;
+  margin: 8px 0;
+}

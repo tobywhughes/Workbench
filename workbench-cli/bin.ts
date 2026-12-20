@@ -21,11 +21,20 @@ const usage = `workbench <command> [arguments]    (JSON output except help and s
 
 async function main([command, arg, ...rest]: string[]) {
   switch (command) {
-    case undefined: case 'help': case '--help': case '-h': console.log(usage); return
-    case 'list': return store.list()
-    case 'show': return store.show(arg)
-    case 'create': return store.create([arg, ...rest].join(' '))
-    case 'repos': return store.repos()
+    case undefined:
+    case 'help':
+    case '--help':
+    case '-h':
+      console.log(usage)
+      return
+    case 'list':
+      return store.list()
+    case 'show':
+      return store.show(arg)
+    case 'create':
+      return store.create([arg, ...rest].join(' '))
+    case 'repos':
+      return store.repos()
     case 'models':
     case 'model': {
       if (command === 'model' && arg === undefined) return store.settings()
@@ -33,17 +42,25 @@ async function main([command, arg, ...rest]: string[]) {
       const { modelCatalog } = await import('workbench-durable')
       const catalog = await modelCatalog()
       if (command === 'models') return { ...store.settings(), ...catalog }
-      if (rest.length !== 1 || !catalog.models.some(m => m.provider === arg && m.modelId === rest[0])) {
+      if (
+        rest.length !== 1 ||
+        !catalog.models.some((m) => m.provider === arg && m.modelId === rest[0])
+      ) {
         throw Error('Unavailable Pi model. Run workbench models to see available choices.')
       }
       return store.setModel({ provider: arg, modelId: rest[0] })
     }
-    case 'register': return store.register(arg, rest.join(' '))
-    case 'archive': case 'restore': return store.archive(arg, command === 'archive')
-    case 'activity': return store.activity(arg)
-    case 'propose': return store.propose(arg, rest[0], rest[1])
+    case 'register':
+      return store.register(arg, rest.join(' '))
+    case 'archive':
+    case 'restore':
+      return store.archive(arg, command === 'archive')
+    case 'activity':
+      return store.activity(arg)
+    case 'propose':
+      return store.propose(arg, rest[0], rest[1])
     case 'inspect': {
-      const repo = store.repos().find(r => r.id === arg)
+      const repo = store.repos().find((r) => r.id === arg)
       if (!repo) throw Error('Unknown repository')
       const { inspect } = await import('./inspect.ts')
       return inspect(repo.path, rest)
@@ -63,7 +80,13 @@ async function main([command, arg, ...rest]: string[]) {
         await suggest({ home: store.home, id, cli: import.meta.filename, ...store.settings(), log })
         return store.show(id)
       } catch (error) {
-        if (!reported) log('error', command === 'attach' ? 'Worktree setup failed.' : 'Discovery stopped before saving a proposal.')
+        if (!reported)
+          log(
+            'error',
+            command === 'attach'
+              ? 'Worktree setup failed.'
+              : 'Discovery stopped before saving a proposal.',
+          )
         throw error
       }
     }
@@ -78,7 +101,8 @@ async function main([command, arg, ...rest]: string[]) {
       process.exitCode = result.status ?? 1
       return
     }
-    default: throw Error(usage)
+    default:
+      throw Error(usage)
   }
 }
 
@@ -86,7 +110,10 @@ try {
   const data = await main(process.argv.slice(2))
   if (data !== undefined) console.log(JSON.stringify(data, null, 2))
 } catch (error) {
-  const stderr = error instanceof Error && 'stderr' in error && typeof error.stderr === 'string' ? error.stderr.trim() : ''
+  const stderr =
+    error instanceof Error && 'stderr' in error && typeof error.stderr === 'string'
+      ? error.stderr.trim()
+      : ''
   console.error(stderr || (error instanceof Error ? error.message : String(error)))
   process.exitCode = 1
 }
