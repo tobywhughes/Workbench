@@ -98,6 +98,51 @@ async function openTerminal(event, id, repo, cols, rows) {
 }
 
 ipcMain.handle('snapshot', snapshot)
+// Keep browser destinations in the main process. Only Pi can supply a URL,
+// and opening it requires a separate click in the active settings dialog.
+const providerSessions = new Map()
+function closeProviders(sender) {
+  const session = providerSessions.get(sender)
+  providerSessions.delete(sender)
+  if (session?.child.connected) session.child.disconnect()
+}
+ipcMain.on('providers', ({ sender }, request) => {
+  if (request.type === 'close') return closeProviders(sender)
+  if (request.type === 'open') {
+    closeProviders(sender)
+    const child = fork(join(__dirname, 'provider-worker.mjs'), [], {
+      execPath: node, windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'ipc']
+    })
+    const session = { child, url: null }
+    providerSessions.set(sender, session)
+    const active = () => providerSessions.get(sender) === session && !sender.isDestroyed()
+    const fail = () => {
+      if (!active()) return
+      closeProviders(sender)
+      sender.send('provider-event', { type: 'error', message: 'Could not start Pi. Reopen Providers to retry.' })
+    }
+    child.once('error', fail)
+    child.once('exit', fail)
+    child.on('message', event => {
+      if (!active()) return
+      if (event.type === 'browser') {
+        if (!URL.canParse(event.url) || new URL(event.url).protocol !== 'https:') return fail()
+        session.url = event.url
+        event = { type: 'browser', host: new URL(event.url).host, code: event.code }
+      }
+      if (['catalog', 'cancelled', 'error'].includes(event.type)) session.url = null
+      sender.send('provider-event', event)
+    })
+    return
+  }
+  const session = providerSessions.get(sender)
+  if (!session?.child.connected) return
+  if (request.type === 'browser' && session.url) {
+    shell.openExternal(session.url).catch(() => {
+      if (!sender.isDestroyed()) sender.send('provider-event', { type: 'info', message: 'Could not open the browser.' })
+    })
+  } else if (['answer', 'change', 'cancel'].includes(request.type)) session.child.send(request)
+})
 ipcMain.handle('models', () => wb('models'))
 ipcMain.handle('set-model', (_, model) => {
   if (model === null) return wb('model', 'local')
@@ -150,6 +195,10 @@ function launch() {
   const closeTerminals = () => { for (const id of terminals.keys()) closeTerminal(id) }
   win.on('closed', closeTerminals)
   win.webContents.on('did-start-loading', closeTerminals)
+  const sender = win.webContents
+  sender.on('did-start-loading', () => closeProviders(sender))
+  sender.on('render-process-gone', () => closeProviders(sender))
+  sender.once('destroyed', () => closeProviders(sender))
   if (devPort && /^\d+$/.test(devPort)) win.loadURL('http://127.0.0.1:' + devPort)
   else win.loadFile(join(__dirname, 'dist', 'index.html'))
 }

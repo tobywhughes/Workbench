@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, RefreshCw, Workflow } from 'lucide-react'
+import { Check, RefreshCw } from 'lucide-react'
 
 export function ModelSettings() {
   const [catalog, setCatalog] = useState<ModelCatalog>()
@@ -41,7 +41,7 @@ export function ModelSettings() {
 
   return <section className="model-settings">
     <div className="row">
-      <Workflow/><strong className="grow">Orchestrator</strong>
+      <strong className="grow">Repository discovery</strong>
       <button title="Refresh Pi providers" disabled={!!busy} onClick={refresh}>
         <RefreshCw className={busy === 'loading' ? 'spin' : ''}/>
       </button>
@@ -71,7 +71,7 @@ export function ModelSettings() {
         ? 'Pi uses the description, repository names and hints to title the task and suggest repositories. Local searches may share relative filenames. You approve worktree creation.'
         : 'Match names and keywords offline. Choose a Pi provider to use a model instead.'}</small>
       {catalog.warning && <small>{catalog.warning}</small>}
-      {(!providers.length || unavailable) && <small>Sign in with /login in Pi, then refresh here. You can also use local matching.</small>}
+      {(!providers.length || unavailable) && <small>Add a connection in Providers or use local matching.</small>}
     </>}
     {error && <small role="alert">{error}</small>}
     <div className="row">

@@ -1,6 +1,6 @@
-export async function piRuntime() {
+export async function piRuntime({ refreshOnCreate = true } = {}) {
   const { ModelRuntime } = await import('@earendil-works/pi-coding-agent')
-  return ModelRuntime.create({ allowModelNetwork: false })
+  return ModelRuntime.create({ allowModelNetwork: false, refreshOnCreate })
 }
 
 export async function modelCatalog() {

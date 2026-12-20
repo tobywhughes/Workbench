@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  Archive, ArchiveRestore, ArrowRight, ArrowUp, Box, Bug, Check, ChevronDown,
+  Archive, ArchiveRestore, ArrowUp, Bug, Check, ChevronDown,
   ChevronRight, CircleDashed, ClipboardList, Compass, FolderGit2, FolderOpen,
   GitBranch, GitFork, Layers, LoaderCircle, PanelLeft, Plus, RefreshCw,
   Search, Settings2, Sparkles, SquareTerminal, Workflow, X
 } from 'lucide-react'
 import { Artwork, Mark } from './Artwork'
 import { Console } from './Terminal'
-import { ModelSettings } from './ModelSettings'
+import { Settings } from './Settings'
 import { ActivityLog } from './ActivityLog'
 
 const api = window.workbench
@@ -245,13 +245,7 @@ export function App() {
           })}><Plus/>Add repository</button>
           <button className="primary" onClick={close}><Check/>Done</button>
         </div>
-      </> : modal === 'Settings' ? <>
-        <ModelSettings/>
-        <div className="entry"><Box/><div><strong>Eventide Flat</strong><small>Workspace theme</small></div></div>
-        <div className="entry"><SquareTerminal/><div><strong>{herdr ? 'herdr available' : 'Using the local shell'}</strong>
-          <small>{herdr ? 'Opening an item terminal launches its named session.' : 'Install the herdr CLI on PATH and restart Workbench to enable persistent sessions.'}</small></div></div>
-        <button onClick={catalog}><FolderGit2/>Manage repositories <ArrowRight/></button>
-      </> : <>
+      </> : modal === 'Settings' ? <Settings herdr={herdr} catalog={catalog}/> : <>
         <input autoFocus type="search" placeholder="Search titles, descriptions and IDs" value={query} onChange={e => search(e.target.value)}/>
         {results.map(itemRow)}
         {!results.length && <p>No matching work items.</p>}

@@ -3,13 +3,17 @@ import { execFileSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import { resolve, join, relative } from 'node:path'
 import { mkdirSync } from 'node:fs'
-import { rm, writeFile } from 'node:fs/promises'
+import { readFile, rm, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { fixture } from './fixture.mjs'
 import herdr from '../workbench-cli/herdr.cjs'
 import palette from '../workbench/eventide-flat.json' with { type: 'json' }
 
 const { env, dir, repo, wb } = fixture()
+env.OPENAI_API_KEY = 'example-env-key'
+delete env.ANTHROPIC_API_KEY
+delete env.ANTHROPIC_AUTH_TOKEN
+delete env.ANTHROPIC_OAUTH_TOKEN
 const screenshots = process.env.WORKBENCH_SCREENSHOTS
 const testHerdr = !!process.env.WORKBENCH_TEST_HERDR
 if (!testHerdr) env.WORKBENCH_HERDR = 'off'
@@ -150,7 +154,50 @@ try {
       apiKey: 'test', models: [{ id: 'rank', name: 'Repository ranker' }] } }
   }))
   await button('Settings').click()
-  await page.getByRole('dialog').getByText('Eventide Flat', { exact: true }).waitFor()
+  const settings = page.getByRole('dialog')
+  const tab = name => settings.getByRole('button', { name, exact: true })
+  const search = settings.getByRole('searchbox')
+  await tab('OpenAI').click()
+  await settings.getByText('OPENAI_API_KEY', { exact: true }).waitFor()
+  assert.equal(await tab('Disconnect').count(), 0)
+  await tab('test-provider').click()
+  await settings.getByText('Pi · models.json', { exact: true }).waitFor()
+  await tab('Add provider').click()
+  await search.fill('codex')
+  await tab('OpenAI Codex').click()
+  await tab('Sign in').click()
+  await tab('Browser login (default)').click()
+  await tab('Open auth.openai.com').waitFor()
+  await tab('Cancel').click()
+  await tab('Choose another provider').click()
+  await search.fill('anthropic')
+  await tab('Anthropic').click()
+  await tab('Use API key').click()
+  const key = settings.locator('input[type=password]')
+  await key.fill('example-key')
+  await snap('add-provider')
+  await tab('Save in Pi').click()
+  await settings.getByText('Managed by Pi').waitFor()
+  const auth = async () => JSON.parse(await readFile(join(env.PI_CODING_AGENT_DIR, 'auth.json'), 'utf8'))
+  assert.equal((await auth()).anthropic.key, 'example-key')
+  await snap('providers')
+  await tab('Orchestrator').click()
+  await settings.getByRole('combobox', { name: 'Provider' }).selectOption('anthropic')
+  await settings.getByRole('combobox', { name: 'Orchestrator model' }).waitFor()
+  await tab('Providers').click()
+  await tab('Anthropic').click()
+  await tab('Update key').click()
+  await key.fill('replacement-key')
+  await tab('Save in Pi').click()
+  await tab('Update key').waitFor()
+  assert.equal((await auth()).anthropic.key, 'replacement-key')
+  await tab('Disconnect').click()
+  await tab('Remove from Pi').click()
+  await tab('Anthropic').waitFor({ state: 'detached' })
+  assert.equal((await auth()).anthropic, undefined)
+  await tab('General').click()
+  await settings.getByText('Eventide Flat', { exact: true }).waitFor()
+  await tab('Orchestrator').click()
   const provider = page.getByRole('combobox', { name: 'Provider' })
   const picker = page.getByRole('combobox', { name: 'Orchestrator model' })
   await provider.selectOption('test-provider')
@@ -170,6 +217,7 @@ try {
   await log.getByText(/Handles billing and refunds/).waitFor()
   await snap('model-activity')
   await button('Settings').click()
+  await tab('Orchestrator').click()
   await picker.waitFor()
   assert.equal(await picker.inputValue(), 'rank')
   await snap('settings')

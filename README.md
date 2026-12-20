@@ -25,7 +25,9 @@ Set `WORKBENCH_HERDR` to an absolute executable path or `off` to force local she
 
 Open **Settings → Orchestrator**, choose a Pi provider and model, then **Save**. This Workbench preference applies to future repository discovery across all work items in the same data directory. Use **Find matches** to refresh an existing proposal. It leaves Pi's default model unchanged.
 
-Workbench uses Pi's model runtime and agent directory (`~/.pi/agent` or `PI_CODING_AGENT_DIR`). It uses Pi logins, provider environment variables, cached catalogs and custom `models.json` endpoints. Sign in with `/login` in Pi, then refresh the provider list. Restart Workbench after changing environment variables. Workbench does not load Pi agent extensions.
+Open **Settings → Providers → Add provider** to search Pi's providers. Use an API key or follow the provider's sign-in prompts. New Anthropic connections use an Anthropic Console API key. Saving credentials does not test them or make an inference request.
+
+Workbench uses Pi's shared agent directory (`~/.pi/agent` or `PI_CODING_AGENT_DIR`). Updating a key or confirming **Remove from Pi** changes that profile for every app using it. Environment credentials and custom credentials in `models.json` are read-only here. They can become active again when a saved credential is removed. Restart Workbench after changing environment variables. Workbench does not load Pi agent extensions.
 
 **Local matching** is the offline default. With a model selected, Workbench sends the description, repository names and hints to that provider to generate a title and recommend repositories. When ownership is unclear the model can request a local search of up to five registered repositories. The provider receives relative filenames and top-level entries. Source text and absolute checkout paths stay local.
 
