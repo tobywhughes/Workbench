@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { resolve } from 'node:path'
+import { resolve, sep } from 'node:path'
 import { createRequire } from 'node:module'
 import { buildElectron } from './build-electron.ts'
 import { createServer } from 'vite'
@@ -73,11 +73,12 @@ function stop() {
 }
 
 if (hot) {
-  const files = ['main.ts', 'preload.ts', 'terminal.ts', 'provider-worker.ts', 'eventide-flat.json', '../workbench-cli/herdr.ts']
-    .map(file => resolve(file))
-  server.watcher.add(files)
+  const directories = ['src/main', 'src/preload', 'src/workers'].map(dir => resolve(dir))
+  const files = ['eventide-flat.json', '../workbench-cli/herdr.ts'].map(file => resolve(file))
+  server.watcher.add([...directories, ...files])
   server.watcher.on('change', file => {
-    if (!files.includes(resolve(file))) return
+    const path = resolve(file)
+    if (!files.includes(path) && !directories.some(dir => path.startsWith(dir + sep))) return
     clearTimeout(restartTimer)
     restartTimer = setTimeout(restart, 150)
   })

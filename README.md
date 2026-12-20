@@ -66,7 +66,7 @@ All five npm workspaces use strict TypeScript. Node 24.11+ runs the CLI, durable
 
 | Directory | Contents |
 | --- | --- |
-| [workbench](workbench/) | Electron, React, the Eventide Flat theme and xterm.js |
+| [workbench](workbench/) | Electron [main process](workbench/src/main/), [preload bridge](workbench/src/preload/), [React renderer](workbench/src/renderer/) and [Node workers](workbench/src/workers/) |
 | [workbench-durable](workbench-durable/) | Static [pi durable](https://www.npmjs.com/package/@earendil-works/pi-durable) flow for repository selection |
 | [workbench-cli](workbench-cli/) | JSON CLI and local SQLite store |
 | [workbench-skills](workbench-skills/) | Installable agent skills |

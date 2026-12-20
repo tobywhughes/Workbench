@@ -1,4 +1,4 @@
-import type { Item, Repo, Snapshot } from '../../contracts.ts'
+import type { Item, Repo, Snapshot } from '../../../contracts.ts'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Archive, ArchiveRestore, ArrowUp, Bug, Check, ChevronDown,

@@ -1,10 +1,10 @@
-import type { Item, TerminalInfo } from '../../contracts.ts'
+import type { Item, TerminalInfo } from '../../../contracts.ts'
 import { useEffect, useRef, useState } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { RefreshCw, X } from 'lucide-react'
 import '@xterm/xterm/css/xterm.css'
-import palette from '../eventide-flat.json'
+import palette from '../../eventide-flat.json'
 
 const api = window.workbench
 export function Console({ item, visible, close }: { item?: Item; visible: boolean; close(): void }) {

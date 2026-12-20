@@ -1,4 +1,4 @@
-import type { ActivityEntry, Item } from '../../contracts.ts'
+import type { ActivityEntry, Item } from '../../../contracts.ts'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, Terminal } from 'lucide-react'
 

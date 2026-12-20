@@ -11,7 +11,11 @@ export async function buildElectron() {
       outDir: 'dist/electron',
       target: 'node24',
       minify: false,
-      lib: { entry: { main: 'main.ts', preload: 'preload.ts' }, formats: ['cjs'], fileName: (_, name) => name + '.cjs' },
+      lib: {
+        entry: { main: 'src/main/index.ts', preload: 'src/preload/index.ts' },
+        formats: ['cjs'],
+        fileName: (_, name) => name + '.cjs'
+      },
       rolldownOptions: { external: [/^node:/, 'electron'] }
     }
   })

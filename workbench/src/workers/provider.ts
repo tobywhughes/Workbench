@@ -1,7 +1,7 @@
 import type { AuthEvent, AuthPrompt } from '@earendil-works/pi-ai'
-import type { AuthMethod, ProviderRequest, ProviderWorkerEvent } from '../contracts.ts'
-import { piRuntime } from '../workbench-durable/models.ts'
-import { changeProvider, providerCatalog } from '../workbench-durable/providers.ts'
+import type { AuthMethod, ProviderRequest, ProviderWorkerEvent } from '../../../contracts.ts'
+import { piRuntime } from '../../../workbench-durable/models.ts'
+import { changeProvider, providerCatalog } from '../../../workbench-durable/providers.ts'
 
 // One short-lived Node process per open Providers tab. Pi owns the credential
 // store and any OAuth callback server. Never put credentials in argv or logs.

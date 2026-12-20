@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
-import palette from '../eventide-flat.json'
+import palette from '../../eventide-flat.json'
 import './style.css'
 
 for (const [key, value] of Object.entries(palette)) {

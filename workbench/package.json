@@ -9,7 +9,7 @@
     "dev": "node dev.ts",
     "dev:hot": "node dev.ts --hot",
     "start": "electron .",
-    "typecheck": "tsc && tsc -p src"
+    "typecheck": "tsc && tsc -p src/renderer"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.5",

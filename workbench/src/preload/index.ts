@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { WorkbenchApi, ProviderEvent, ActivityEntry } from '../contracts.ts'
+import type { WorkbenchApi, ProviderEvent, ActivityEntry } from '../../../contracts.ts'
 const invoke = <K extends keyof WorkbenchApi>(channel: K) =>
   (...args: Parameters<WorkbenchApi[K]>) => ipcRenderer.invoke(channel, ...args)
 const api: WorkbenchApi = {

@@ -1,4 +1,4 @@
-const twilight = new URL('../assets/twilight.png', import.meta.url).href
+const twilight = new URL('../../assets/twilight.png', import.meta.url).href
 
 export function Mark() {
   return <img src={twilight} width="26" height="26" alt="" draggable={false}/>
