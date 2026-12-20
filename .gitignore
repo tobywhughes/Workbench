@@ -1,8 +1,74 @@
+# Node, TypeScript and Vite
 node_modules/
+.npm/
+.cache/
+.vite/
+.vite-temp/
+*.tsbuildinfo
+*.tgz
 dist/
+
+# Electron packages, local profiles and crash reports
+/workbench/out/
+/workbench/release/
+/workbench/userData/
+*.dmp
+
+# Test runs, coverage and diagnostics
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+blob-report/
+playwright/.auth/
 *.log
+report.[0-9]*.json
+
+# Local environment and signing credentials
 .env
 .env.*
+!.env.example
+!.env.*.example
+!.env.template
+.npmrc.local
+*.p12
+*.pfx
+*.pem
+*.key
+
+# Pi credentials and catalog cache, including custom PI_CODING_AGENT_DIR paths.
+# models.json can contain inline keys and authorization headers.
+auth.json
+auth.json.lock/
+models.json
+models-store.json
+.pi/agent/
+
+# Workbench state, portable herdr, and custom WORKBENCH_HOME locations
 .workbench/
-workbench-vault/.obsidian/workspace*.json
+**/flows/wb-*/
+**/worktrees/wb-*/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+
+# Obsidian local state. Keep shared vault settings and design assets.
+/workbench-vault/.obsidian/workspace*.json
+/workbench-vault/.obsidian/cache/
+/workbench-vault/.obsidian/plugins/*/data.json
+/workbench-vault/.trash/
+
+# Editor and OS state
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+*.swp
+*.swo
+*~
 .DS_Store
+Thumbs.db
+[Dd]esktop.ini
