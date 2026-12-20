@@ -5,11 +5,14 @@ import { resolve, join, relative } from 'node:path'
 import { mkdirSync } from 'node:fs'
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
-import { fixture } from './fixture.mjs'
-import herdr from '../workbench-cli/herdr.cjs'
+import { fixture } from './fixture.ts'
+import { executable } from '../workbench-cli/herdr.ts'
+import type { HerdrSnapshot } from '../workbench-cli/session.ts'
+import type { Item } from '../contracts.ts'
 import palette from '../workbench/eventide-flat.json' with { type: 'json' }
 
 const { env, dir, repo, wb } = fixture()
+const herdr = executable(resolve('workbench-cli')) ?? 'herdr'
 env.OPENAI_API_KEY = 'example-env-key'
 delete env.ANTHROPIC_API_KEY
 delete env.ANTHROPIC_AUTH_TOKEN
@@ -17,10 +20,10 @@ delete env.ANTHROPIC_OAUTH_TOKEN
 const screenshots = process.env.WORKBENCH_SCREENSHOTS
 const testHerdr = !!process.env.WORKBENCH_TEST_HERDR
 if (!testHerdr) env.WORKBENCH_HERDR = 'off'
-const errors = []
-let session
+const errors: string[] = []
+let session: string | undefined
 let app
-const reply = Promise.withResolvers()
+const reply = Promise.withResolvers<void>()
 const server = createServer(async (request, response) => {
   request.resume()
   await reply.promise
@@ -32,8 +35,8 @@ const server = createServer(async (request, response) => {
   response.end('data: ' + JSON.stringify(chunk) + '\n\ndata: [DONE]\n\n')
 })
 
-function checkSpaces(item) {
-  const { workspaces, panes } = JSON.parse(execFileSync(herdr, ['--session', session, 'api', 'snapshot'], {
+function checkSpaces(item: Item) {
+  const { workspaces, panes }: HerdrSnapshot = JSON.parse(execFileSync(herdr, ['--session', item.session, 'api', 'snapshot'], {
     env, encoding: 'utf8', timeout: 5000
   })).result.snapshot
   const expected = [{ name: 'coordinator', path: join(env.WORKBENCH_HOME, 'worktrees', item.id) }, ...item.trees]
@@ -41,10 +44,10 @@ function checkSpaces(item) {
   assert.equal(panes.length, expected.length)
   for (const { name, path } of expected) {
     const space = workspaces.find(w => w.label === name)
-    assert.ok(space && panes.some(p => p.workspace_id === space.workspace_id && relative(p.cwd, path) === ''),
+    assert.ok(space && panes.some(p => p.workspace_id === space.workspace_id && p.cwd && relative(p.cwd, path) === ''),
       name + ' at ' + path)
   }
-  return workspaces.map(w => ({ ...w, terminal_id: panes.find(p => p.workspace_id === w.workspace_id).terminal_id }))
+  return workspaces.map(w => ({ ...w, terminal_id: panes.find(p => p.workspace_id === w.workspace_id)?.terminal_id }))
 }
 
 try {
@@ -55,8 +58,8 @@ try {
   const page = await app.firstWindow()
   page.setDefaultTimeout(12000)
   page.on('pageerror', error => errors.push(error.message))
-  const snap = name => screenshots && page.screenshot({ path: join(screenshots, name + '.png') })
-  const button = name => page.getByRole('button', { name, exact: true })
+  const snap = (name: string) => screenshots && page.screenshot({ path: join(screenshots, name + '.png') })
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
   await button('2 repositories').waitFor()
   const workspace = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--base').trim())
   assert.equal(workspace, palette.base)
@@ -117,7 +120,7 @@ try {
   await page.keyboard.type('echo WORKBENCH_OK')
   await page.keyboard.press('Enter')
   await page.waitForFunction(() => [...document.querySelectorAll('.xterm-rows > div')]
-    .some(row => row.textContent.split('│').at(-1).trim() === 'WORKBENCH_OK'))
+    .some(row => row.textContent.split('│').at(-1)?.trim() === 'WORKBENCH_OK'))
   await snap('terminal')
   await button('Orchestrator').click()
   await button('Show all repositories (1)').click()
@@ -148,14 +151,16 @@ try {
   await page.getByRole('searchbox').fill('refunds')
   await page.getByRole('dialog').getByText(item.title).click()
   await page.getByRole('heading', { name: item.title, exact: true }).waitFor()
-  await new Promise(done => server.listen(0, '127.0.0.1', done))
+  await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
+  const address = server.address()
+  assert.ok(address && typeof address !== 'string')
   await writeFile(join(env.PI_CODING_AGENT_DIR, 'models.json'), JSON.stringify({
-    providers: { 'test-provider': { baseUrl: 'http://127.0.0.1:' + server.address().port + '/v1', api: 'openai-completions',
+    providers: { 'test-provider': { baseUrl: 'http://127.0.0.1:' + address.port + '/v1', api: 'openai-completions',
       apiKey: 'test', models: [{ id: 'rank', name: 'Repository ranker' }] } }
   }))
   await button('Settings').click()
   const settings = page.getByRole('dialog')
-  const tab = name => settings.getByRole('button', { name, exact: true })
+  const tab = (name: string) => settings.getByRole('button', { name, exact: true })
   const search = settings.getByRole('searchbox')
   await tab('OpenAI').click()
   await settings.getByText('OPENAI_API_KEY', { exact: true }).waitFor()

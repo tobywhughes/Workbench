@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { providerCatalog, changeProvider } from '../workbench-durable/providers.mjs'
+import { providerCatalog, changeProvider } from '../workbench-durable/providers.ts'
 
 function fixture() {
   const auth = { apiKey: { login() {} }, oauth: { login() {} } }
@@ -9,9 +9,9 @@ function fixture() {
       id, name: id, auth, headers: { Authorization: 'private-header' },
       getModels() { assert.fail('The provider pane must not request models') }
     })),
-    listCredentials: async () => [{ providerId: 'openai-codex', type: 'oauth', access: 'private-token' }],
-    getProviderAuthStatus: id => id === 'custom' ? { configured: true, source: 'models_json_key' } : {},
-    checkAuth: async id => id === 'env' ? { source: 'TEST_API_KEY', type: 'api_key', key: 'private-key' } : undefined,
+    listCredentials: async () => [{ providerId: 'openai-codex', type: 'oauth' as const, access: 'private-token' }],
+    getProviderAuthStatus: (id: string) => id === 'custom' ? { configured: true, source: 'models_json_key' as const } : { configured: false },
+    checkAuth: async (id: string) => id === 'env' ? { source: 'TEST_API_KEY', type: 'api_key' as const, key: 'private-key' } : undefined,
     getError: () => 'private-diagnostic'
   }
 }
@@ -28,17 +28,21 @@ test('provider pane lists auth metadata without querying models or forwarding se
 })
 
 test('only Pi-managed credentials can be replaced or removed', async () => {
-  const calls = []
+  const calls: string[][] = []
+  const interaction = { prompt: async () => 'test', notify() {} }
   const runtime = { ...fixture(),
-    login: async (id, method) => calls.push([id, method]),
-    logout: async id => calls.push([id, 'logout'])
+    login: async (id: string, method: string) => {
+      calls.push([id, method])
+      return { type: 'api_key' as const, key: 'test' }
+    },
+    logout: async (id: string) => { calls.push([id, 'logout']) }
   }
   for (const id of ['env', 'custom', 'unknown']) {
-    await assert.rejects(changeProvider(runtime, id, 'disconnect', {}))
-    await assert.rejects(changeProvider(runtime, id, 'api_key', {}))
+    await assert.rejects(changeProvider(runtime, id, 'disconnect', interaction))
+    await assert.rejects(changeProvider(runtime, id, 'api_key', interaction))
   }
-  await assert.rejects(changeProvider(runtime, 'anthropic', 'oauth', {}))
-  await changeProvider(runtime, 'anthropic', 'api_key', {})
-  await changeProvider(runtime, 'openai-codex', 'disconnect', {})
+  await assert.rejects(changeProvider(runtime, 'anthropic', 'oauth', interaction))
+  await changeProvider(runtime, 'anthropic', 'api_key', interaction)
+  await changeProvider(runtime, 'openai-codex', 'disconnect', interaction)
   assert.deepEqual(calls, [['anthropic', 'api_key'], ['openai-codex', 'logout']])
 })

@@ -1,3 +1,4 @@
+import type { Inspection, Log, Match, ModelChoice, Repo } from '../contracts.ts'
 export async function piRuntime({ refreshOnCreate = true } = {}) {
   const { ModelRuntime } = await import('@earendil-works/pi-coding-agent')
   return ModelRuntime.create({ allowModelNetwork: false, refreshOnCreate })
@@ -21,7 +22,19 @@ Give a one-sentence user-facing summary of the selection, including any uncertai
 Give each match a short reason grounded in the supplied evidence.
 Use only listed indices, at most once each. Use matches: [] if none apply, including for an empty catalog.`
 
-export async function rankWithModel(runtime, selected, description, repos, evidence, log = () => {}) {
+type ModelRef = { provider: string; id: string }
+type Block = { type: string; text?: string; textSignature?: string }
+type RankingRuntime<M extends ModelRef> = {
+  getAvailableSnapshot(): readonly M[]
+  completeSimple(model: M, context: { systemPrompt: string; messages: { role: 'user'; content: string; timestamp: number }[] },
+    options: { signal: AbortSignal; maxRetries: number }): Promise<{ stopReason: string; content: Block[] }>
+}
+export type Evidence = Inspection & { index: number; terms: string[] }
+export type Search = { inspect: number[]; terms: string[] }
+export type Selection = { matches: Match[]; title?: string; summary?: string }
+
+export async function rankWithModel<M extends ModelRef>(runtime: RankingRuntime<M>, selected: ModelChoice,
+  description: string, repos: Omit<Repo, 'path'>[], evidence?: Evidence[], log: Log = () => {}) {
   const model = runtime.getAvailableSnapshot().find(m =>
     m.provider === selected.provider && m.id === selected.modelId)
   if (!model) throw Error('Selected model unavailable. Sign in with Pi or choose another model in Settings.')
@@ -60,7 +73,7 @@ export async function rankWithModel(runtime, selected, description, repos, evide
 
 class InvalidSelection extends Error {}
 
-function answerText(block) {
+function answerText(block: Block) {
   if (block.type !== 'text') return ''
   // Pi stores Codex progress messages and the final answer as separate text blocks.
   if (block.textSignature?.startsWith('{')) {
@@ -71,7 +84,7 @@ function answerText(block) {
   return block.text
 }
 
-function parseSelection(content, repos, evidence) {
+function parseSelection(content: Block[], repos: Pick<Repo, 'id'>[], evidence?: Evidence[]): Selection | Search {
   const text = content.map(answerText).join('').trim()
   let result
   try { result = JSON.parse(text.replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, '$1')) }
@@ -94,7 +107,7 @@ function parseSelection(content, repos, evidence) {
   }
   if (!Array.isArray(entries)) throw new InvalidSelection('Expected a matches array.')
   if (entries.length > repos.length) throw new InvalidSelection('More matches than registered repositories.')
-  const seen = new Set()
+  const seen = new Set<number>()
   const matches = entries.map((entry, rank) => {
     const { index, reason } = entry ?? {}
     if (!Number.isInteger(index) || !repos[index]) throw new InvalidSelection('A match has an invalid repository index.')

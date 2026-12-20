@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process'
-import herdr from './herdr.cjs'
-import { prepareSession } from './session.mjs'
-import * as store from './store.mjs'
+import { executable } from './herdr.ts'
+import { prepareSession } from './session.ts'
+import * as store from './store.ts'
 
 const usage = `workbench <command> [arguments]    (JSON output except help and session)
 
@@ -19,7 +19,7 @@ const usage = `workbench <command> [arguments]    (JSON output except help and s
   prepare-session ID                 Set up the item's herdr spaces without attaching
   archive ID | restore ID            Hide or restore the item without deleting files`
 
-async function main([command, arg, ...rest]) {
+async function main([command, arg, ...rest]: string[]) {
   switch (command) {
     case undefined: case 'help': case '--help': case '-h': console.log(usage); return
     case 'list': return store.list()
@@ -45,17 +45,17 @@ async function main([command, arg, ...rest]) {
     case 'inspect': {
       const repo = store.repos().find(r => r.id === arg)
       if (!repo) throw Error('Unknown repository')
-      const { inspect } = await import('./inspect.mjs')
+      const { inspect } = await import('./inspect.ts')
       return inspect(repo.path, rest)
     }
     case 'attach':
     case 'suggest': {
       const { id } = store.show(arg)
       let reported = false
-      const log = (kind, text) => {
+      const log = (kind: string, text: string) => {
         if (kind === 'error') reported = true
         const entry = store.record(id, kind, text)
-        if (process.connected) process.send(entry)
+        if (process.connected) process.send?.(entry)
       }
       try {
         if (command === 'attach') return store.attach(id, rest, log)
@@ -69,7 +69,9 @@ async function main([command, arg, ...rest]) {
     }
     case 'prepare-session':
     case 'session': {
-      const { session, cwd } = await prepareSession(store.show(arg), store.home)
+      const herdr = executable(import.meta.dirname)
+      if (!herdr) throw Error('Install herdr on PATH or set WORKBENCH_HERDR to its absolute path.')
+      const { session, cwd } = await prepareSession(store.show(arg), store.home, herdr)
       if (command === 'prepare-session') return { session, cwd }
       const result = spawnSync(herdr, ['--session', session], { stdio: 'inherit', cwd })
       if (result.error) throw result.error
@@ -84,6 +86,7 @@ try {
   const data = await main(process.argv.slice(2))
   if (data !== undefined) console.log(JSON.stringify(data, null, 2))
 } catch (error) {
-  console.error(error.stderr?.trim() || error.message)
+  const stderr = error instanceof Error && 'stderr' in error ? String(error.stderr ?? '').trim() : ''
+  console.error(stderr || (error instanceof Error ? error.message : String(error)))
   process.exitCode = 1
 }

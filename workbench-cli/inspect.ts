@@ -1,11 +1,12 @@
+import type { Inspection } from '../contracts.ts'
 import { spawnSync } from 'node:child_process'
 
 // Search committed files only. Never run repository code or pass file contents to Pi.
-export function inspect(cwd, terms) {
+export function inspect(cwd: string, terms: string[]): Inspection {
   if (!terms.length || terms.length > 5 || terms.some(t => !t.trim() || t.length > 64 || /[\r\n]/.test(t))) {
     throw Error('Invalid search terms')
   }
-  function paths(...args) {
+  function paths(...args: string[]) {
     const result = spawnSync('git', args, {
       cwd, windowsHide: true, timeout: 6000, maxBuffer: 8 * 1024 * 1024, encoding: 'utf8'
     })

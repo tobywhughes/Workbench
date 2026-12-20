@@ -6,7 +6,7 @@ import { existsSync, writeFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { fixture } from './fixture.mjs'
+import { fixture } from './fixture.ts'
 
 test('an interrupted save resumes with the checkpointed catalog', async t => {
   const { dir, env, wb, repo } = fixture()
@@ -14,7 +14,7 @@ test('an interrupted save resumes with the checkpointed catalog', async t => {
   const source = repo('service', 'refunds')
   const registered = wb('register', source)
   const item = wb('create', 'Investigate refunds')
-  const proxy = join(dir, 'pause-before-write.mjs')
+  const proxy = join(dir, 'pause-before-write.ts')
   const marker = join(dir, 'saving')
   writeFileSync(proxy, `
     import { writeFileSync, existsSync } from 'node:fs'
@@ -23,7 +23,7 @@ test('an interrupted save resumes with the checkpointed catalog', async t => {
       writeFileSync(process.env.MARKER, 'ready')
       for (let i = 0; i < 100 && !existsSync(process.env.RELEASE); i++) await delay(50)
     } else {
-      await import(${JSON.stringify(new URL('../workbench-cli/bin.mjs', import.meta.url).href)})
+      await import(${JSON.stringify(new URL('../workbench-cli/bin.ts', import.meta.url).href)})
     }
   `)
   const release = join(dir, 'release')
@@ -42,6 +42,6 @@ test('an interrupted save resumes with the checkpointed catalog', async t => {
   }
   assert.equal(wb('show', item.id).proposal, null)
   wb('register', source, 'unrelated')
-  assert.equal(wb('suggest', item.id).proposal[0]?.id, registered.id)
+  assert.equal(wb('suggest', item.id).proposal?.[0]?.id, registered.id)
   assert.deepEqual(wb('suggest', item.id).proposal, [])
 })

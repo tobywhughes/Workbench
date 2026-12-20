@@ -3,11 +3,14 @@
   "version": "0.1.0",
   "type": "module",
   "name": "workbench-durable",
-  "exports": "./index.mjs",
+  "exports": "./index.ts",
   "dependencies": {
     "@earendil-works/chord": "1.10.0",
     "@earendil-works/pi-ai": "1.10.0",
     "@earendil-works/pi-coding-agent": "1.10.0",
     "@earendil-works/pi-durable": "1.10.0"
+  },
+  "scripts": {
+    "typecheck": "tsc"
   }
 }

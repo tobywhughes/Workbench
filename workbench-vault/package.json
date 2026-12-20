@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "name": "workbench-vault",
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "node --test *.test.ts"
+  }
+}

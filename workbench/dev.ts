@@ -1,9 +1,12 @@
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { resolve } from 'node:path'
-import electron from 'electron'
+import { createRequire } from 'node:module'
+import { buildElectron } from './build-electron.ts'
 import { createServer } from 'vite'
 
+// In Node, Electron exports the path to its executable.
+const electron: string = createRequire(import.meta.url)('electron')
 const hot = process.argv.includes('--hot')
 const nonce = randomBytes(18).toString('base64')
 const server = await createServer({
@@ -18,8 +21,11 @@ const server = await createServer({
   }]
 })
 await server.listen()
-const port = String(server.httpServer.address().port)
-let child, restartTimer
+const address = server.httpServer?.address()
+if (!address || typeof address === 'string') throw Error('Vite did not bind a TCP port')
+const port = String(address.port)
+let child: ReturnType<typeof spawn>
+let restartTimer: NodeJS.Timeout | undefined
 let restarting = false
 let stopping = false
 
@@ -43,10 +49,21 @@ function launch() {
   console.log(`Workbench ${hot ? '(hot reload)' : '(manual reload)'} · r to restart · q to quit`)
 }
 
-function restart() {
-  if (restarting || stopping || !child.connected) return
-  restarting = true
-  child.send('quit')
+let building = false
+async function restart() {
+  if (building || restarting || stopping || !child.connected) return
+  building = true
+  try {
+    await buildElectron()
+    if (stopping || !child.connected) return
+    restarting = true
+    child.send('quit')
+  } catch (error) {
+    // Keep the working window alive until the next successful build.
+    console.error(error)
+  } finally {
+    building = false
+  }
 }
 
 function stop() {
@@ -56,7 +73,7 @@ function stop() {
 }
 
 if (hot) {
-  const files = ['main.cjs', 'preload.cjs', 'terminal.cjs', 'eventide-flat.json', '../workbench-cli/herdr.cjs']
+  const files = ['main.ts', 'preload.ts', 'terminal.ts', 'provider-worker.ts', 'eventide-flat.json', '../workbench-cli/herdr.ts']
     .map(file => resolve(file))
   server.watcher.add(files)
   server.watcher.on('change', file => {
@@ -66,6 +83,7 @@ if (hot) {
   })
 }
 
+await buildElectron()
 launch()
 process.stdin.setRawMode?.(true)
 process.stdin.on('data', data => {

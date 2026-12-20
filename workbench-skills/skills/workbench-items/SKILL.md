@@ -3,7 +3,7 @@ name: workbench-items
 description: Find, inspect, create, archive or restore Workbench work items and locate their existing Git worktrees or named herdr sessions. Use for work tracked by the Workbench desktop app or CLI.
 ---
 
-Run `workbench` on PATH or substitute `node /absolute/path/to/Workbench/workbench-cli/bin.mjs` throughout. Use the same `WORKBENCH_HOME` as the desktop (default `~/.workbench`). Read JSON from stdout. A nonzero exit means the operation failed.
+Run `workbench` on PATH or substitute `node /absolute/path/to/Workbench/workbench-cli/bin.ts` throughout. Use the same `WORKBENCH_HOME` as the desktop (default `~/.workbench`). Read JSON from stdout. A nonzero exit means the operation failed.
 
 - Use `workbench list` to resolve descriptions to stable IDs, including archived items. Disambiguate multiple plausible items before editing.
 - Use `workbench show ID` for the full description, session and trees. For code changes, use the matching `trees[].path`. Check the branch and working state there. The registered repository path is the source checkout.

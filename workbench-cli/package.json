@@ -4,9 +4,12 @@
   "type": "module",
   "name": "workbench-cli",
   "bin": {
-    "workbench": "./bin.mjs"
+    "workbench": "./bin.ts"
   },
   "dependencies": {
     "workbench-durable": "*"
+  },
+  "scripts": {
+    "typecheck": "tsc"
   }
 }

@@ -9,17 +9,20 @@
   "workspaces": [
     "workbench",
     "workbench-cli",
-    "workbench-durable"
+    "workbench-durable",
+    "workbench-skills",
+    "workbench-vault"
   ],
   "scripts": {
     "build": "npm run build -w workbench",
     "dev": "npm run dev -w workbench",
     "dev:hot": "npm run dev:hot -w workbench",
     "start": "npm run build && npm start -w workbench",
-    "wb": "node workbench-cli/bin.mjs",
-    "test": "node --test tests/*.test.mjs",
-    "test:desktop": "npm run build && node tests/desktop.mjs",
-    "check": "tsc && npm test && npm run build"
+    "wb": "node workbench-cli/bin.ts",
+    "test": "node --test tests/*.test.ts workbench-skills/*.test.ts workbench-vault/*.test.ts",
+    "test:desktop": "npm run build && node tests/desktop.ts",
+    "check": "npm run typecheck && npm test && npm run build",
+    "typecheck": "tsc && tsc -p workbench/src"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

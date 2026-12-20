@@ -1,3 +1,4 @@
+import type { AuthMethod, Provider, ProviderPrompt, ProviderEvent } from '../../contracts.ts'
 import { useEffect, useState } from 'react'
 import { Aperture, Asterisk, Blocks, ChevronRight, ExternalLink, Github, KeyRound, LogIn,
   LogOut, Plus, Search, Server, Sparkle } from 'lucide-react'

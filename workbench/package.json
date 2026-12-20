@@ -3,12 +3,13 @@
   "version": "0.1.0",
   "type": "module",
   "name": "workbench",
-  "main": "main.cjs",
+  "main": "dist/electron/main.cjs",
   "scripts": {
-    "build": "vite build",
-    "dev": "node dev.mjs",
-    "dev:hot": "node dev.mjs --hot",
-    "start": "electron ."
+    "build": "vite build && node build-electron.ts",
+    "dev": "node dev.ts",
+    "dev:hot": "node dev.ts --hot",
+    "start": "electron .",
+    "typecheck": "tsc && tsc -p src"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.5",

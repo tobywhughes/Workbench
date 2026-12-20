@@ -2,8 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { existsSync, rmSync } from 'node:fs'
-import { fixture } from './fixture.mjs'
-import { matchRepositories } from '../workbench-durable/match.mjs'
+import { fixture } from './fixture.ts'
+import { matchRepositories } from '../workbench-durable/match.ts'
 
 test('matching uses whole words and ranks name hits above keywords', () => {
   const catalog = [{ id: 'a', name: 'ui', hints: 'billing' }, { id: 'b', name: 'BillingAPI', hints: '' }]
@@ -25,7 +25,7 @@ test('work items, discovery, isolated worktrees and non-destructive archive', t 
   assert.notEqual(item.session, other.session)
   assert.deepEqual(wb('suggest', other.id).proposal, [])
   const plan = wb('suggest', item.id)
-  assert.deepEqual(plan.proposal.map(m => m.id), [service.id])
+  assert.deepEqual(plan.proposal?.map(m => m.id), [service.id])
   assert.deepEqual(wb('suggest', item.id).proposal, plan.proposal)
   assert.ok(existsSync(join(env.WORKBENCH_HOME, 'flows', item.id, 'discovery.sqlite')))
   assert.deepEqual(plan.trees, [])

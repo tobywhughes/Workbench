@@ -1,3 +1,4 @@
+import type { ModelCatalog } from '../../contracts.ts'
 import { useEffect, useState } from 'react'
 import { Check, RefreshCw } from 'lucide-react'
 

@@ -3,9 +3,20 @@ import { mkdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as delay } from 'node:timers/promises'
-import herdr from './herdr.cjs'
+import type { Item, Tree } from '../contracts.ts'
 
-function client(session, cwd) {
+type Session = Pick<Item, 'session' | 'directory'> & { trees: Pick<Tree, 'path' | 'name'>[] }
+type Space = { workspace_id: string; label: string; focused?: boolean }
+type Pane = { workspace_id: string; cwd?: string; label?: string; tab_id?: string; pane_id?: string; terminal_id?: string }
+export type HerdrSnapshot = { workspaces: Space[]; panes: Pane[] }
+type Run = (...args: string[]) => unknown
+
+function snapshot(run: Run) {
+  const result = run('api', 'snapshot') as { snapshot: HerdrSnapshot } | null
+  return result?.snapshot
+}
+
+function client(herdr: string, session: string, cwd: string): Run {
   return (...args) => {
     const { status, error, stdout, stderr } = spawnSync(herdr, ['--session', session, ...args], {
       cwd, encoding: 'utf8', windowsHide: true, timeout: 5000
@@ -19,29 +30,29 @@ function client(session, cwd) {
   }
 }
 
-async function startServer(session, cwd, run) {
+async function startServer(herdr: string, session: string, cwd: string, run: Run) {
   // Start headless so the initial workspace exists before a client can create a default shell.
   const server = spawn(herdr, ['--session', session, 'server'], {
     cwd, detached: true, windowsHide: true, stdio: 'ignore'
   })
-  let failure
+  let failure: Error | undefined
   server.on('error', error => { failure = error })
   server.unref()
   const deadline = Date.now() + 5000
   do {
     await delay(75)
     if (failure) throw failure
-    const result = run('api', 'snapshot')
-    if (result) return result.snapshot
+    const result = snapshot(run)
+    if (result) return result
   } while (Date.now() < deadline)
   throw Error('Timed out starting herdr session ' + session)
 }
 
-function inDirectory(pane, cwd) {
+function inDirectory(pane: Pane, cwd: string) {
   return pane.cwd && relative(cwd, pane.cwd) === ''
 }
 
-function migratePanes({ session, directory, trees }, { workspaces, panes }, run) {
+function migratePanes({ session, directory, trees }: Session, { workspaces, panes }: HerdrSnapshot, run: Run) {
   // The old layout put all the shells in one workspace named after the session.
   // Move those shells intact. Rename the original last so an interrupted move can resume.
   const legacy = workspaces.find(w => w.label === session &&
@@ -50,10 +61,11 @@ function migratePanes({ session, directory, trees }, { workspaces, panes }, run)
     const remaining = panes.filter(p => p.workspace_id === legacy.workspace_id)
     const main = remaining.find(p => p.label === 'coordinator' && inDirectory(p, directory))
       ?? remaining.find(p => p.label === 'coordinator')
+    if (!main) return false
     for (const tree of trees) {
       const matches = remaining.filter(p => p !== main && p.tab_id === main.tab_id && p.label === tree.name)
       const pane = matches.find(p => inDirectory(p, tree.path)) ?? matches[0]
-      if (!pane) continue
+      if (!pane?.pane_id) continue
       run('pane', 'move', pane.pane_id, '--new-workspace', '--label', tree.name, '--no-focus')
       remaining.splice(remaining.indexOf(pane), 1)
     }
@@ -63,13 +75,14 @@ function migratePanes({ session, directory, trees }, { workspaces, panes }, run)
   return false
 }
 
-export function ensureSpaces(item, snapshot, run) {
-  if (migratePanes(item, snapshot, run)) snapshot = run('api', 'snapshot').snapshot
+export function ensureSpaces(item: Session, initial: HerdrSnapshot, run: Run) {
+  const current = migratePanes(item, initial, run) ? snapshot(run) : initial
+  if (!current) throw Error('herdr stopped during workspace migration')
   const coordinator = { name: 'coordinator', path: item.directory }
   const targets = [coordinator, ...item.trees]
-  const available = [...snapshot.workspaces]
-  const contains = (space, path) =>
-    snapshot.panes.some(p => p.workspace_id === space.workspace_id && inDirectory(p, path))
+  const available = [...current.workspaces]
+  const contains = (space: Space, path: string) =>
+    current.panes.some(p => p.workspace_id === space.workspace_id && inDirectory(p, path))
 
   // Reserve exact matches first, so two repos with the same basename stay distinct.
   const missing = targets.filter(target => {
@@ -87,8 +100,7 @@ export function ensureSpaces(item, snapshot, run) {
   }
 }
 
-export async function prepareSession(item, home) {
-  if (!herdr) throw Error('Install herdr on PATH or set WORKBENCH_HERDR to its absolute path.')
+export async function prepareSession(item: Item, home: string, herdr: string) {
   const { session, directory: cwd } = item
   mkdirSync(cwd, { recursive: true })
   // A desktop and CLI launch can race between listing and creating spaces. A per-item
@@ -98,9 +110,9 @@ export async function prepareSession(item, home) {
   const lock = new DatabaseSync(join(state, 'herdr.sqlite'), { timeout: 10000 })
   try {
     lock.exec('BEGIN IMMEDIATE')
-    const run = client(session, cwd)
-    const snapshot = run('api', 'snapshot')?.snapshot ?? await startServer(session, cwd, run)
-    ensureSpaces(item, snapshot, run)
+    const run = client(herdr, session, cwd)
+    const initial = snapshot(run) ?? await startServer(herdr, session, cwd, run)
+    ensureSpaces(item, initial, run)
     return { session, cwd }
   } finally {
     lock.close()

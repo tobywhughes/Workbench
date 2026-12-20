@@ -41,13 +41,13 @@ The CLI shares the same setting. Use `workbench models` to list available choice
 
 Run `npm run dev` from the monorepo root. Save your edits, then press **r** in the terminal that launched Workbench to restart Electron. No Enter key is needed. Press **q** or **Ctrl+C** to quit. These shortcuts leave the app's embedded terminal free for normal typing.
 
-For automatic updates, run `npm run dev:hot`. Vite refreshes React components and styles on save. Changes to the Electron main process, preload, terminal worker, herdr executable lookup or color palette restart Electron. **r** also works in this mode.
+For automatic updates, run `npm run dev:hot`. Vite refreshes React components and styles on save. Changes to the Electron main process, preload, terminal or provider worker, herdr executable lookup or color palette restart Electron. **r** also works in this mode.
 
 A full restart clears unsent drafts and ends local shells. Named herdr sessions persist. `npm start` builds and runs the desktop without a development server.
 
 ## CLI
 
-Run from the root with `npm run --silent wb --` or use `node /absolute/path/to/Workbench/workbench-cli/bin.mjs` from elsewhere. The npm workspace exposes a `workbench` bin. To put it on PATH for other tools, run `npm link --workspace workbench-cli` after installation.
+Run from the root with `npm run --silent wb --` or use `node /absolute/path/to/Workbench/workbench-cli/bin.ts` from elsewhere. The npm workspace exposes a `workbench` bin. To put it on PATH for other tools, run `npm link --workspace workbench-cli` after installation.
 
 ```sh
 npm run --silent wb -- register "/path/to/checkout" "payments refunds"
@@ -61,6 +61,8 @@ npm run --silent wb -- session ITEM_ID
 Replace the IDs with the JSON values from the earlier commands. Use `list`, `show ITEM_ID`, `archive ITEM_ID` and `restore ITEM_ID` to manage work. Archive keeps files, Git branches and herdr sessions. The default data directory `~/.workbench` includes live checkouts. Set `WORKBENCH_HOME` to change it.
 
 ## Projects
+
+All five npm workspaces use strict TypeScript. Node 24.11+ runs the CLI, durable workflows, workers and tests directly from `.ts` source. Use explicit `.ts` extensions for local Node imports and `import type` for types. Vite builds the React renderer and Electron main and preload scripts into `workbench/dist/`. Shared CLI results and desktop API types live in [contracts.ts](contracts.ts).
 
 | Directory | Contents |
 | --- | --- |
@@ -78,7 +80,8 @@ Run `npx skills add ./workbench-skills --list` to preview. Install with `npx ski
 
 ## Verification
 
-- `npm run check` type-checks the renderer, runs the tests and builds the app.
+- `npm run typecheck` checks the Node code, tests and browser renderer. Use `npm run typecheck -w workbench-cli` to check a single workspace.
+- `npm run check` type-checks the monorepo, runs the tests (including skill metadata and vault links) and builds the desktop.
 - `npm run test:desktop` launches Electron with temporary repositories and a local shell. Set `WORKBENCH_TEST_HERDR=1` to exercise a disposable named herdr session instead. This requires a desktop session and herdr on the machine.
 
 This is a source checkout for development. Distribution packaging and automatic cleanup of worktrees are still planned.
