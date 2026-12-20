@@ -12,7 +12,7 @@ const iconPath = join(root, 'assets', process.platform === 'win32' ? 'twilight.i
 if (process.platform === 'win32') app.setAppUserModelId('Workbench.Desktop')
 registerIpc()
 
-function launch() {
+async function launch() {
   app.dock?.setIcon(iconPath)
   const win = new BrowserWindow({
     icon: iconPath,
@@ -32,13 +32,16 @@ function launch() {
   sender.on('did-start-loading', () => closeProviders(sender))
   sender.on('render-process-gone', () => closeProviders(sender))
   sender.once('destroyed', () => closeProviders(sender))
-  if (devPort && /^\d+$/.test(devPort)) win.loadURL('http://127.0.0.1:' + devPort)
-  else win.loadFile(join(root, 'dist', 'index.html'))
+  if (devPort && /^\d+$/.test(devPort)) await win.loadURL('http://127.0.0.1:' + devPort)
+  else await win.loadFile(join(root, 'dist', 'index.html'))
 }
 
 if (devPort) {
   process.on('message', message => { if (message === 'quit') app.quit() })
   process.on('disconnect', () => app.quit())
 }
-app.whenReady().then(launch)
+app.whenReady().then(launch).catch(error => {
+  console.error('Could not start Workbench', error)
+  app.quit()
+})
 app.on('window-all-closed', () => app.quit())

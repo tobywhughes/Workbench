@@ -18,10 +18,10 @@ const starters = [
   { icon: Compass, label: 'Explore code', prompt: 'Explore how ' }
 ]
 
-function Dialog({ title, close, children }: { title: string; close(): void; children: ReactNode }) {
+function Dialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { ref.current?.showModal() }, [])
-  return <dialog ref={ref} onCancel={close} onClick={e => { if (e.target === ref.current) close() }}>
+  return <dialog ref={ref} closedby="any" onCancel={close}>
     <div className="dialog-body">
       <div className="row"><h2>{title}</h2><button title="Close" onClick={close}><X/></button></div>
       {children}
@@ -30,8 +30,8 @@ function Dialog({ title, close, children }: { title: string; close(): void; chil
 }
 
 function Plan({ item, repos, busy, run, openCatalog }: {
-  item: Item; repos: Repo[]; busy: string; run(label: string, work: () => Promise<unknown>): void
-  openCatalog(): void
+  item: Item; repos: Repo[]; busy: string; run: (label: string, work: () => Promise<unknown>) => void
+  openCatalog: () => void
 }) {
   const [choice, setChoice] = useState<string[]>()
   const [showAll, setShowAll] = useState(false)
@@ -137,7 +137,7 @@ export function App() {
   }
   function create() {
     if (!draft.trim()) return
-    run('Matching repositories', async () => {
+    void run('Matching repositories', async () => {
       const item = await api.create(draft)
       write('')
       showArchive(false)
@@ -150,7 +150,7 @@ export function App() {
 
   useEffect(() => {
     const sync = () => reload().catch(fail)
-    sync()
+    void sync()
     window.addEventListener('focus', sync)
     const keys = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || (event.target as Element)?.closest('.xterm')) return
@@ -247,7 +247,9 @@ export function App() {
           <button className="primary" onClick={close}><Check/>Done</button>
         </div>
       </> : modal === 'Settings' ? <Settings herdr={herdr} catalog={catalog}/> : <>
-        <input autoFocus type="search" placeholder="Search titles, descriptions and IDs" value={query} onChange={e => search(e.target.value)}/>
+        <input
+          // oxlint-disable-next-line jsx-a11y/no-autofocus -- Ctrl+K opens this dialog for immediate typing.
+          autoFocus type="search" placeholder="Search titles, descriptions and IDs" value={query} onChange={e => search(e.target.value)}/>
         {results.map(itemRow)}
         {!results.length && <p>No matching work items.</p>}
       </>}

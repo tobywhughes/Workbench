@@ -13,7 +13,7 @@ export async function wb<K extends keyof CliResults>(command: K, ...args: string
     return JSON.parse(stdout)
   } catch (error) {
     if (!(error instanceof Error)) throw error
-    const stderr = 'stderr' in error ? String(error.stderr ?? '') : ''
+    const stderr = 'stderr' in error && typeof error.stderr === 'string' ? error.stderr : ''
     throw Error(stderr.replace(/\(node:\d+\) ExperimentalWarning:.*\n.*\n?/g, '').trim() || error.message)
   }
 }

@@ -7,13 +7,19 @@ import '@xterm/xterm/css/xterm.css'
 import palette from '../../eventide-flat.json'
 
 const api = window.workbench
-export function Console({ item, visible, close }: { item?: Item; visible: boolean; close(): void }) {
+export function Console({ item, visible, close }: { item?: Item; visible: boolean; close: () => void }) {
   const id = item?.id ?? ''
   const container = useRef<HTMLDivElement>(null)
   const [info, setInfo] = useState<TerminalInfo>()
   const [restart, setRestart] = useState(0)
   const [repo, setRepo] = useState('')
   const [ended, setEnded] = useState(false)
+  function reconnect(target: string) {
+    setRepo(target)
+    setEnded(false)
+    setInfo(undefined)
+    setRestart(n => n + 1)
+  }
   useEffect(() => {
     const host = container.current!
     const term = new Terminal({
@@ -32,8 +38,6 @@ export function Console({ item, visible, close }: { item?: Item; visible: boolea
     term.open(host)
     fit.fit()
     let active = true
-    setEnded(false)
-    setInfo(undefined)
     const unsubscribe = api.listen((key, message) => {
       if (key !== id) return
       if (message.data) term.write(message.data)
@@ -65,11 +69,11 @@ export function Console({ item, visible, close }: { item?: Item; visible: boolea
       {ended ? 'Disconnected' : !info ? 'Connecting…' : info.session ? 'herdr · ' + info.session : 'Local shell'}
       <span className="ellipsis muted" title={info?.cwd}>{info?.cwd}</span>
       <div className="spacer"/>
-      {!!item?.trees.length && <select aria-label="Terminal target" value={repo} onChange={e => setRepo(e.target.value)}>
+      {!!item?.trees.length && <select aria-label="Terminal target" value={repo} onChange={e => reconnect(e.target.value)}>
         <option value="">Item session</option>
         {item.trees.map(t => <option key={t.id} value={t.id}>Local · {t.name}</option>)}
       </select>}
-      <button title="Reconnect terminal" onClick={() => setRestart(n => n + 1)}><RefreshCw/></button>
+      <button title="Reconnect terminal" onClick={() => reconnect(repo)}><RefreshCw/></button>
       <button title="Close terminal" onClick={close}><X/></button>
     </div>
     <div className="screen" ref={container}/>

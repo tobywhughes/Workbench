@@ -33,6 +33,9 @@ export type Evidence = Inspection & { index: number; terms: string[] }
 export type Search = { inspect: number[]; terms: string[] }
 export type Selection = { matches: Match[]; title?: string; summary?: string }
 
+// oxlint-disable-next-line no-control-regex -- Titles and search terms must be single-line text.
+const controlCharacters = /[\x00-\x1f]/
+
 export async function rankWithModel<M extends ModelRef>(runtime: RankingRuntime<M>, selected: ModelChoice,
   description: string, repos: Omit<Repo, 'path'>[], evidence?: Evidence[], log: Log = () => {}) {
   const model = runtime.getAvailableSnapshot().find(m =>
@@ -97,12 +100,12 @@ function parseSelection(content: Block[], repos: Pick<Repo, 'id'>[], evidence?: 
       throw new InvalidSelection('Search requires one to five valid repository indices.')
     }
     if (!Array.isArray(terms) || !terms.length || terms.length > 5 ||
-        terms.some(t => typeof t !== 'string' || !t.trim() || t.length > 64 || /[\x00-\x1f]/.test(t))) {
+        terms.some(t => typeof t !== 'string' || !t.trim() || t.length > 64 || controlCharacters.test(t))) {
       throw new InvalidSelection('Search requires one to five single-line terms of up to 64 characters each.')
     }
     return { inspect: [...new Set(inspect)], terms }
   }
-  if (typeof title !== 'string' || !title.trim() || /[\x00-\x1f]/.test(title)) {
+  if (typeof title !== 'string' || !title.trim() || controlCharacters.test(title)) {
     throw new InvalidSelection('Expected a nonempty single-line title.')
   }
   if (!Array.isArray(entries)) throw new InvalidSelection('Expected a matches array.')

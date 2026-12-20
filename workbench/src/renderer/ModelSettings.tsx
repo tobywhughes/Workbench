@@ -6,22 +6,29 @@ export function ModelSettings() {
   const [catalog, setCatalog] = useState<ModelCatalog>()
   const [provider, setProvider] = useState('')
   const [id, setId] = useState('')
-  const [busy, setBusy] = useState('')
+  const [busy, setBusy] = useState('loading')
   const [error, setError] = useState('')
 
-  async function refresh() {
-    setBusy('loading')
-    setError('')
-    try {
-      const data = await window.workbench.models()
+  useEffect(() => {
+    if (busy !== 'loading') return
+    let active = true
+    window.workbench.models().then(data => {
+      if (!active) return
       setCatalog(data)
       setProvider(data.model?.provider ?? '')
       setId(data.model?.modelId ?? '')
-    } catch {
-      setError('Could not load providers. Check your Pi configuration and refresh.')
-    } finally { setBusy('') }
+    }).catch(() => {
+      if (active) setError('Could not load providers. Check your Pi configuration and refresh.')
+    }).finally(() => {
+      if (active) setBusy('')
+    })
+    return () => { active = false }
+  }, [busy])
+
+  function refresh() {
+    setBusy('loading')
+    setError('')
   }
-  useEffect(() => { refresh() }, [])
 
   const providers = [...new Set(catalog?.models.map(m => m.provider))].sort()
   const models = catalog?.models.filter(m => m.provider === provider) ?? []
@@ -76,8 +83,8 @@ export function ModelSettings() {
     </>}
     {error && <small role="alert">{error}</small>}
     <div className="row">
-      <small role="status">{busy === 'loading' ? 'Loading Pi providers…' : changed ? 'Applies on the next discovery run' :
-        catalog && (catalog.model ? 'Saved for all work items' : 'Local matching enabled')}</small>
+      <output>{busy === 'loading' ? 'Loading Pi providers…' : changed ? 'Applies on the next discovery run' :
+        catalog && (catalog.model ? 'Saved for all work items' : 'Local matching enabled')}</output>
       <button className="primary" disabled={!!busy || !changed || unavailable || (!!provider && !id)} onClick={save}>
         <Check/>{busy === 'saving' ? 'Saving…' : 'Save'}
       </button>

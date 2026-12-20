@@ -12,7 +12,7 @@ function Mark({ id }: { id: string }) {
   return <Icon aria-hidden="true"/>
 }
 
-function Prompt({ prompt, submit }: { prompt: ProviderPrompt; submit(value: string): void }) {
+function Prompt({ prompt, submit }: { prompt: ProviderPrompt; submit: (value: string) => void }) {
   const [value, setValue] = useState('')
   if (prompt.options) return <div className="provider-options">
     <p>{prompt.message}</p>
@@ -21,7 +21,9 @@ function Prompt({ prompt, submit }: { prompt: ProviderPrompt; submit(value: stri
   const secret = prompt.input === 'secret'
   return <form onSubmit={e => { e.preventDefault(); submit(value); setValue('') }}>
     <label>{prompt.message}
-      <input autoFocus type={prompt.input === 'text' ? 'text' : 'password'} autoComplete="off"
+      <input
+        // oxlint-disable-next-line jsx-a11y/no-autofocus -- Move focus from the sign-in action to its prompt.
+        autoFocus type={prompt.input === 'text' ? 'text' : 'password'} autoComplete="off"
         placeholder={prompt.placeholder} spellCheck={false} value={value} onChange={e => setValue(e.target.value)}/>
     </label>
     {secret && value.trim().startsWith('!') && <small>Enter a literal key. Shell commands are unsupported.</small>}
@@ -75,7 +77,7 @@ export function Providers() {
   }
 
   if (!catalog) return <div className="settings-page">{error
-    ? <p role="alert">{error}</p> : <small role="status">Loading Pi providers…</small>}</div>
+    ? <p role="alert">{error}</p> : <output>Loading Pi providers…</output>}</div>
 
   const configured = catalog.filter(p => p.source)
   const available = catalog.filter(p => !p.source && p.methods.length &&
@@ -96,7 +98,9 @@ export function Providers() {
     <section className="provider-details" aria-label="Provider configuration">
       {error && <div role="alert">{error}</div>}
       {!provider ? <>
-        <label className="provider-search"><Search/><input type="search" autoFocus aria-label="Search providers"
+        <label className="provider-search"><Search/><input type="search"
+          // oxlint-disable-next-line jsx-a11y/no-autofocus -- The provider picker opens ready to search.
+          autoFocus aria-label="Search providers"
           placeholder="Search providers" value={search} onChange={e => filter(e.target.value)}/></label>
         {available.map(p => <button className="provider-choice" key={p.id} onClick={() => choose(p.id)}>
           <Mark id={p.id}/><span className="grow ellipsis">{p.name}</span><ChevronRight/>
@@ -120,12 +124,12 @@ export function Providers() {
               <button onClick={() => api.providers({ type: 'browser' })}><ExternalLink/>Open {browser.host}</button>
               {browser.code && <code>{browser.code}</code>}
             </div>}
-            {info && <small role="status">{info}</small>}
+            {info && <output>{info}</output>}
             {prompt && <Prompt key={prompt.token} prompt={prompt} submit={value => {
               setPrompt(undefined)
               api.providers({ type: 'answer', token: prompt.token, value })
             }}/>}
-            {!browser && !prompt && !info && <small role="status">Waiting for Pi…</small>}
+            {!browser && !prompt && !info && <output>Waiting for Pi…</output>}
             <button className="cancel-auth" onClick={() => api.providers({ type: 'cancel' })}>Cancel</button>
           </> : <>
             {!provider.stored && <small>Credentials will be saved in your Pi profile.</small>}

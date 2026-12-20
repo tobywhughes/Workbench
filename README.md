@@ -80,8 +80,10 @@ Run `npx skills add ./workbench-skills --list` to preview. Install with `npx ski
 
 ## Verification
 
+- `npm run lint` runs type-aware Oxlint with correctness, React and accessibility checks. The test override allows Node's `test()` registrations while checking other promises.
+- `npm run format` applies Oxfmt to TypeScript, TSX and CSS. Use `npm run format:check` for a read-only check, or `npm run fix` to apply safe lint fixes and format the code.
 - `npm run typecheck` checks the Node code, tests and browser renderer. Use `npm run typecheck -w workbench-cli` to check a single workspace.
-- `npm run check` type-checks the monorepo, runs the tests (including skill metadata and vault links) and builds the desktop.
+- `npm run check` checks linting, formatting and types, runs the tests (including skill metadata and vault links) and builds the desktop.
 - `npm run test:desktop` launches Electron with temporary repositories and a local shell. Set `WORKBENCH_TEST_HERDR=1` to exercise a disposable named herdr session instead. This requires a desktop session and herdr on the machine.
 
 This is a source checkout for development. Distribution packaging and automatic cleanup of worktrees are still planned.

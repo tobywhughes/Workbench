@@ -45,7 +45,9 @@ export function activity(id: string) {
 }
 
 export function record(id: string, kind: string, text: string) {
-  const message = text.replace(/[\x00-\x1f\x7f]/g, ' ').trim().slice(0, 500)
+  // oxlint-disable-next-line no-control-regex -- Strip control characters from activity messages.
+  const controls = /[\x00-\x1f\x7f]/g
+  const message = text.replace(controls, ' ').trim().slice(0, 500)
   const entry = db.prepare('INSERT INTO activity(item,time,kind,message) VALUES(?,?,?,?) RETURNING seq,time,kind,message')
     .get(id, Date.now(), kind, message)
   db.prepare('DELETE FROM activity WHERE item=? AND seq <= (SELECT seq FROM activity WHERE item=? ORDER BY seq DESC LIMIT 1 OFFSET 200)')

@@ -86,7 +86,7 @@ try {
   const data = await main(process.argv.slice(2))
   if (data !== undefined) console.log(JSON.stringify(data, null, 2))
 } catch (error) {
-  const stderr = error instanceof Error && 'stderr' in error ? String(error.stderr ?? '').trim() : ''
+  const stderr = error instanceof Error && 'stderr' in error && typeof error.stderr === 'string' ? error.stderr.trim() : ''
   console.error(stderr || (error instanceof Error ? error.message : String(error)))
   process.exitCode = 1
 }

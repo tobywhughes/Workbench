@@ -8,7 +8,7 @@ const tabs = [
   ['General', Settings2], ['Providers', Layers], ['Orchestrator', Workflow], ['Terminal', SquareTerminal]
 ] as const
 
-export function Settings({ herdr, catalog }: { herdr: boolean; catalog(): void }) {
+export function Settings({ herdr, catalog }: { herdr: boolean; catalog: () => void }) {
   const [tab, select] = useState('Providers')
   return <div className="settings">
     <nav aria-label="Settings">

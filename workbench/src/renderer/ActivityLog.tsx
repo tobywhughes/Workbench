@@ -40,7 +40,9 @@ export function ActivityLog({ item }: { item: Item }) {
       {last && <span className="ellipsis">{collapsed ? last.message : entries.length + ' events'}</span>}
       {collapsed ? <ChevronUp/> : <ChevronDown/>}
     </button>
-    <div id="activity-log" role="log" aria-label="Orchestrator output" tabIndex={0}
+    <div id="activity-log" role="log" aria-label="Orchestrator output"
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Allow keyboard scrolling through log history.
+      tabIndex={0}
       ref={output} hidden={collapsed} onScroll={e => {
         const el = e.currentTarget
         follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 20

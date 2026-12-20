@@ -89,7 +89,7 @@ launch()
 process.stdin.setRawMode?.(true)
 process.stdin.on('data', data => {
   const key = data.toString().trim().toLowerCase()
-  if (key === 'r') restart()
+  if (key === 'r') void restart()
   if (key === 'q' || key === '\x03') stop()
 })
 process.on('SIGINT', stop)
