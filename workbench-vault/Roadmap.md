@@ -11,6 +11,7 @@
 
 ## Next experiments
 
+- [ ] Try the [[Renders]] review loop with a real work item and inspect the approved context from the coordinator space.
 - [ ] Surface agent states and pending questions in the sidebar. Determine how to handle stale or disconnected sessions.
 - [ ] Evaluate repository recall with a small set of real multi-repo descriptions. Compare explicit aliases and optional model-assisted ranking against [[Repository discovery]].
 - [ ] Detect moved or missing checkouts and offer repair. Require a dirty-tree check before any cleanup flow.

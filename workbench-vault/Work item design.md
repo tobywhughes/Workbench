@@ -12,6 +12,8 @@ The sidebar switches items. Search includes archived work. The top bar refreshes
 
 The picker opens a local shell in any attached tree. Without herdr, the default shell starts in the first checkout or the home directory if there are no trees. Changing the target replaces that terminal client. Switching items or tabs keeps open clients mounted.
 
+The proposed [[Renders]] tab would sit between Orchestrator and Terminal. It would reuse the description and let the user approve a visual reference before implementation.
+
 A new item can exist before any repository has been registered. Add a repository from the item to run [[Repository discovery]] again.
 
 ## Lifecycle

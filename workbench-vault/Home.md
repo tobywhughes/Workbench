@@ -5,6 +5,7 @@ A work item links a goal to its Git checkouts and its herdr session. Close the d
 ## Start here
 
 - [[Work item design]] explains what belongs to an item and how a user switches contexts.
+- [[Renders]] proposes a work item tab for exploring visual directions and approving one for the coordinator.
 - [[Workbench icon studies]] compares three logo ideas in the app header and taskbar.
 - [[Catppuccin Workbench]] documents Eventide Flat and compares the earlier palette studies.
 - [[Architecture]] traces requests from the desktop to Git, herdr, and the shared store.

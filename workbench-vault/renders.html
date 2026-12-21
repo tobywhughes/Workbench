@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Renders · Workbench prototype</title>
+<style>
+  :root {
+    color-scheme:dark;
+    --base:#1c1c32; --mantle:#151425; --line:#3e354f; --edge:#645070; --text:#e4dfe6;
+    --muted:#aca1b8; --apricot:#ffa58f; --mint:#8bd7c8; --orchid:#d1aef6; --editor:#2d2940;
+    font:14px/1.5 Inter,"Segoe UI",system-ui,sans-serif;
+    color:var(--text); background:var(--base);
+  }
+  * { box-sizing:border-box }
+  body,h1,h2,p { margin:0 }
+  button,textarea,select { font:inherit; color:inherit }
+  button,select {
+    display:inline-flex; align-items:center; justify-content:center; gap:7px; cursor:pointer;
+    font-size:13px; font-weight:500; background:transparent; border:1px solid var(--line);
+    border-radius:8px; padding:8px 12px; min-height:36px; max-width:100%;
+  }
+  button:hover:not(:disabled),select:hover { background:#373148 }
+  button:disabled { opacity:.5; cursor:default }
+  button.primary { background:var(--apricot); color:#311d2a; font-weight:650; border:none }
+  button.primary:hover:not(:disabled) { background:#ffbca9 }
+  button.quiet { border-color:transparent; color:var(--muted) }
+  :focus-visible { outline:2px solid var(--orchid); outline-offset:2px }
+  textarea { width:100%; display:block; resize:vertical; padding:12px; background:var(--editor);
+    border:1px solid var(--edge); border-radius:10px; line-height:1.55; margin:8px 0 0 }
+  ::placeholder { color:var(--muted) }
+  select,option { background:var(--mantle) }
+  header,nav,.row,.views { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+  header,nav { padding:0 26px; font-size:13px; border-bottom:1px solid var(--line) }
+  header { background:var(--mantle); min-height:50px; color:var(--muted); padding-block:8px }
+  header strong { font-size:16px; color:#f8e6d8; margin-right:20px }
+  header span { color:var(--text) }
+  .end { margin-left:auto }
+  nav { gap:22px }
+  nav button { height:48px; color:var(--muted); padding:0 4px; border:none; border-radius:0 }
+  nav [aria-pressed=true] { color:var(--orchid); box-shadow:inset 0 -2px }
+  nav svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round }
+  #status { font-size:12px; color:var(--mint) }
+  main { max-width:1370px; padding:24px 32px; margin:auto }
+  h1 { font-size:26px; font-weight:600; letter-spacing:-.8px; color:#f8e6d8 }
+  h2 { font-size:17px; letter-spacing:-.3px; font-weight:600 }
+  p,small { color:var(--muted); overflow-wrap:anywhere; white-space:pre-wrap }
+  small { font-size:12px }
+  .stack { display:grid; gap:18px; align-content:start; min-width:0 }
+  .intro { margin:6vh auto 0; max-width:960px; display:grid; grid-template-columns:1fr 1fr; gap:42px; align-items:center }
+  .sample img,.thumb img,.proof img { width:100%; display:block; border-radius:7px; border:1px solid var(--line) }
+  .sample { display:grid; gap:10px }
+  .label { font-size:12px; color:var(--orchid); font-weight:600 }
+  .checks { display:flex; flex-wrap:wrap; gap:10px 18px; margin-top:10px; font-size:13px }
+  input { accent-color:var(--apricot); vertical-align:middle; margin:0 4px 2px 0 }
+  .workspace { display:grid; grid-template-columns:minmax(0,1fr) clamp(285px,26vw,350px); gap:28px }
+  .views { padding:3px; border-radius:9px; background:var(--mantle); gap:2px; margin-left:auto }
+  .views button { font-size:12px; padding:5px 10px; border:none; min-height:29px; color:var(--muted) }
+  .views [aria-pressed=true] { background:#373148; color:var(--text) }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 14px; align-items:start }
+  .tile { display:block; width:100%; padding:6px; border-radius:12px; text-align:left; border:2px solid transparent }
+  .tile[aria-pressed=true] { border-color:var(--orchid); background:var(--editor) }
+  .tile .row { padding:9px 5px 2px; gap:8px }
+  .tile small { display:block; padding:0 5px 3px; font-weight:400 }
+  .tile b { font-size:14px; font-weight:600 }
+  .tile .checked { margin-left:auto; color:var(--orchid); font-size:12px }
+  .approved { color:var(--mint) }
+  .thumb { display:block; overflow:hidden; border-radius:7px; background:var(--mantle) }
+  .thumb img { aspect-ratio:1240/860 }
+  aside.stack { border-left:1px solid var(--line); padding-left:24px; font-size:13px; gap:13px }
+  hr { border:none; width:100%; border-top:1px solid var(--line); margin:0 }
+  summary { cursor:pointer; color:var(--orchid) }
+  details p { padding-top:8px; font-size:13px }
+  .note { color:var(--text); font-size:14px }
+  .context { max-width:790px; margin:24px auto }
+  .proof { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:14px }
+  .proof button { display:grid; padding:0; border:none; text-align:left; color:var(--muted) }
+  .proof button:hover { color:var(--text) }
+  dialog { background:var(--base); border:1px solid var(--edge); border-radius:14px;
+    padding:20px; width:min(96vw,1300px); max-height:95vh; color:var(--text) }
+  dialog::backdrop { background:#090814de }
+  dialog img { display:block; max-width:100%; margin:12px auto 0; border-radius:8px }
+  dialog .row { position:sticky; top:-20px; padding-block:8px; background:var(--base); z-index:1 }
+  @media(min-width:871px) {
+    .workspace { max-width:clamp(940px,calc(144vh - 100px),1300px); margin:auto }
+    main:has(.workspace) { padding-block:16px }
+    .workspace section { gap:12px }
+  }
+  @media(max-width:1040px) {
+    main { padding:18px } .workspace { gap:16px } aside.stack { padding-left:16px }
+    .grid { gap:10px } .intro { margin-top:16px; gap:24px }
+  }
+  @media(max-width:870px) {
+    .workspace,.intro { grid-template-columns:1fr }
+    .intro { max-width:600px } aside.stack { border:0; padding:0 6px }
+    .views { margin:0 } header,nav { padding-inline:14px; gap:10px }
+    header strong { margin-right:0 } header small { width:100% }
+  }
+  @media(max-width:540px) {
+    .grid { grid-template-columns:1fr } main { padding:14px }
+    nav { gap:7px } nav svg { display:none } #status { width:100%; padding-bottom:6px }
+    .views button { padding-inline:6px } .tile { padding:4px }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <img width="27" height="27" src="Branding/joinery-twilight.png" alt="">
+    <strong>Workbench</strong> Work items <span>›</span> <span>Twilight theme</span>
+    <small class="end">Prototype · Saved studies · Reload to reset</small>
+  </header>
+  <nav aria-label="Work item">
+    <button id="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><path d="M7 11v4q0 2 2 2h4"/></svg>Orchestrator</button>
+    <button id="renders"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>Renders</button>
+    <button id="terminal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></svg>Terminal</button>
+    <span id="status" class="end" role="status"></span>
+  </nav>
+  <main></main>
+  <dialog aria-labelledby="zoom-title">
+    <div class="row"><h2 id="zoom-title"></h2><button id="compare">Compare</button><button class="end" id="close">Close</button></div>
+    <img alt="">
+  </dialog>
+<script>
+  const $ = selector => document.querySelector(selector)
+  const main = $('main')
+  const names = {compose:'New item',review:'Repository review',terminal:'Terminal'}
+  const themes = {
+    nightfall:['Nightfall','Indigo covers, lilac spark'],
+    rosewood:['Rosewood','Plum shadows, warm copper'],
+    inlay:['Inlay','Midnight teal, luminous mint'],
+    vellum:['Vellum','Warm paper, mulberry ink'],
+    witching:['Witching Hour','Violet ink, glacial mint'],
+    eventide:['Eventide','Indigo, apricot, orchid'],
+    cherry:['Black Cherry','Black plum, dusty rose'],
+    ember:['Ember','Smoked oak, soft copper'],
+    'eventide-flat':['Eventide Flat','Flat indigo, apricot, orchid'],
+    ink:['Ink','Midnight, periwinkle, peach'],
+    damson:['Damson','Plum, rosewood, coral'],
+    folio:['Folio','Graphite, lilac, parchment']
+  }
+  const studies = Object.keys(themes)
+  const descendants = {nightfall:['witching','eventide'], rosewood:['cherry','ember'], eventide:studies.slice(8)}
+  const original = 'Give Workbench a theme inspired by the Twilight icon.'
+  const rounds = []
+  let brief = original
+  let views = Object.keys(names)
+  let selectedView = views[0]
+  let current, approved
+  const file = (id,view) => 'Branding/Themes/' + id + '-' + view + '.png'
+  const text = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+  const label = choice => 'Round ' + choice.round + ' · ' + choice.title
+  function tab(id) {
+    for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed',b.id===id)
+    $('#status').textContent = approved ? '✓ Approved · ' + label(approved.choice) : ''
+    window.scrollTo(0,0)
+  }
+  function image(choice,view) {
+    return '<img src="' + file(choice.id,view) + '" style="filter:' + choice.filter + '" alt="' + choice.title + ' · ' + names[view] + '">'
+  }
+  function zoom(choice,view,compareWith = null) {
+    function show(c) {
+      $('#zoom-title').textContent = label(c) + ' · ' + names[view]
+      $('dialog img').src = file(c.id,view)
+      $('dialog img').alt = $('#zoom-title').textContent
+      $('dialog img').style.filter = c.filter
+      const other = c===choice ? compareWith : choice
+      $('#compare').style.display = other ? 'inline-flex' : 'none'
+      if(other) {
+        $('#compare').textContent = 'Show ' + other.title
+        $('#compare').onclick = () => show(other)
+      }
+    }
+    show(choice)
+    $('dialog').showModal()
+  }
+  $('#close').onclick = () => $('dialog').close()
+  $('#plan').onclick = () => {
+    tab('plan')
+    main.innerHTML = '<section class="context stack"><h1>Twilight theme</h1><p class="note">' + original + '</p><hr><h2>Worktree</h2><p>Workbench</p><div><button class="primary" id="prepare">Prepare render brief →</button></div></section>'
+    $('#prepare').onclick = prepare
+  }
+  $('#renders').onclick = () => current ? review() : prepare()
+  function prepare() {
+    tab('renders')
+    main.innerHTML = `
+      <section class="intro">
+        <div class="stack">
+          <div><div class="label">Render brief</div><h1>Twilight theme</h1></div>
+          <label>What are we designing?<textarea id="brief" rows="3" maxlength="2000"></textarea></label>
+          <div>
+            <h2>Which screens should we compare?</h2>
+            <p>The terminal needs readable text for long sessions. I’d check it alongside the main actions and repository selections.</p>
+            <div class="checks">${Object.entries(names).map(([id,name]) =>
+              '<label><input type="checkbox" value="'+id+'" '+(views.includes(id)?'checked':'')+'>'+name+'</label>').join('')}</div>
+          </div>
+          <div class="row">
+            <button class="primary" id="generate">${current?'Start new round':'Generate 4 renders'} →</button>
+            ${current?'<button class="quiet" id="cancel">Cancel</button>':''}
+          </div>
+          <small>Local demo · Uses saved themes for any brief. No provider requests.</small>
+        </div>
+        <div class="sample">
+          <div class="row"><img src="Branding/joinery-twilight.png" style="width:36px;border:none" alt="">Twilight icon <small class="end">Original Workbench layout</small></div>
+          <img src="${file('macchiato','compose')}" alt="Original Workbench palette">
+          <p>Keep the layout and sample data fixed. Explore the book, wood, turquoise inlay and paper as four starting palettes.</p>
+        </div>
+      </section>`
+    $('#brief').value = brief
+    const screens = () => Array.from(main.querySelectorAll('input:checked'),i=>i.value)
+    $('.intro').oninput = () => { $('#generate').disabled = !$('#brief').value.trim() || !screens().length }
+    $('#generate').onclick = () => {
+      brief = $('#brief').value.trim()
+      views = screens()
+      selectedView = views[0]
+      generate()
+    }
+    if(current) $('#cancel').onclick = () => review()
+  }
+  function generate(parent = null, guidance = '') {
+    const number = rounds.length + 1
+    if(current) current.choice.feedback = ''
+    // Replay actual branches where available. Other branches use two local contrast studies.
+    const fresh = rounds.filter(r=>!r.parent).length % 3
+    const ids = parent ? descendants[parent.id] : studies.slice(fresh*4,fresh*4+4)
+    function option(id, suffix = '', filter = 'none') {
+      return { id, round:number, title:themes[id][0]+suffix, filter, feedback:'' }
+    }
+    const choices = ids ? ids.map(id=>option(id)) : [
+      option(parent.id,' · Soft',parent.filter==='none'?'contrast(.85)':parent.filter+' contrast(.85)'),
+      option(parent.id,' · Bold',parent.filter==='none'?'contrast(1.2)':parent.filter+' contrast(1.2)')
+    ]
+    current = {number, parent, guidance, brief:parent ? rounds[parent.round-1].brief : brief,
+      views:parent ? rounds[parent.round-1].views : views, choices, choice:choices[0]}
+    rounds.push(current)
+    review()
+  }
+
+  function review(keepPosition = false) {
+    const scroll = window.scrollY
+    tab('renders')
+    const {number, parent, guidance, choices, choice} = current
+    if(!current.views.includes(selectedView)) selectedView = current.views[0]
+    const isApproved = approved?.choice===choice
+    main.innerHTML = `
+      <div class="workspace">
+        <section class="stack">
+          <div class="row">
+            <select aria-label="Round history" id="round">
+              ${rounds.map(r=>'<option value="'+r.number+'">Round '+r.number+(r.parent?' · From '+r.parent.title:' · New directions')+'</option>').join('')}
+            </select>
+            <div class="views">${current.views.map(v=>'<button data-view="'+v+'" aria-pressed="'+(v===selectedView)+'">'+names[v]+'</button>').join('')}</div>
+          </div>
+          <div class="grid">
+            ${choices.map((c,i)=>`
+              <button class="tile" aria-pressed="${c===choice}" data-option="${i}">
+                <span class="thumb">${image(c,selectedView)}</span>
+                <span class="row"><b>${c.title}</b>${approved?.choice===c?'<span class="approved">✓ Approved</span>':''}
+                  ${c===choice?'<span class="checked">✓ Selected</span>':''}</span>
+                <small>${themes[c.id][1]}</small>
+              </button>`).join('')}
+          </div>
+        </section>
+        <aside class="stack">
+          <div>
+            <div class="label">Round ${number} · Selected</div>
+            <div class="row"><h2>${choice.title}</h2><button class="end" id="zoom">Full size ↗</button></div>
+          </div>
+          ${parent?'<div><small>Refined from</small><br><button id="parent">↳ '+label(parent)+'</button></div>':''}
+          ${guidance?'<div><small>Round feedback</small><p class="note">'+text(guidance)+'</p></div>':''}
+          <details><summary>Brief for this round</summary><p>${text(current.brief)}</p></details>
+          <hr>
+          <label>Feedback<textarea id="feedback" rows="4" maxlength="1500" placeholder="What should stay? What would you change?"></textarea></label>
+          <button class="primary" id="refine">Refine selected →</button>
+          <button id="fresh">New round from brief</button>
+          <small>Both use your feedback. A new round starts from the latest brief without a reference image.</small>
+          <button id="edit" class="quiet">Edit brief and views</button>
+          <hr>
+          <button id="approve">${isApproved?'View approval':approved?'Review replacement':'Review for approval'}</button>
+          ${approved&&!isApproved?'<button class="quiet" id="active">View current approval</button>':''}
+          <small>${choice.filter==='none'?'Saved studies simulate generation.':'Contrast previews simulate this branch.'} Feedback is recorded for this session.</small>
+        </aside>
+      </div>`
+    $('#round').value = number
+    $('#round').onchange = e => { current = rounds[Number(e.target.value)-1]; review() }
+    for(const b of main.querySelectorAll('[data-option]')) b.onclick = () => {
+      current.choice = choices[Number(b.dataset.option)]
+      review(true)
+      main.querySelector('[data-option="'+b.dataset.option+'"]').focus({preventScroll:true})
+    }
+    for(const b of main.querySelectorAll('[data-view]')) b.onclick = () => {
+      selectedView = b.dataset.view
+      review(true)
+      main.querySelector('[data-view="'+selectedView+'"]').focus({preventScroll:true})
+    }
+    if(parent) $('#parent').onclick = () => {
+      current = rounds[parent.round-1]
+      current.choice = parent
+      review()
+    }
+    $('#feedback').value = choice.feedback
+    $('#feedback').oninput = e => { choice.feedback = e.target.value }
+    $('#refine').onclick = () => generate(choice,choice.feedback.trim())
+    $('#fresh').onclick = () => generate(null,choice.feedback.trim())
+    $('#edit').onclick = prepare
+    $('#zoom').onclick = () => zoom(choice,selectedView,parent)
+    $('#approve').onclick = () => isApproved ? context() : confirmApproval()
+    if($('#active')) $('#active').onclick = context
+    if(keepPosition) window.scrollTo(0,scroll)
+  }
+
+  function proof(choice) {
+    const screens = rounds[choice.round-1].views
+    $('.proof').innerHTML = screens.map(v=>'<button data-proof="'+v+'">'+image(choice,v)+names[v]+'</button>').join('')
+    for(const b of main.querySelectorAll('[data-proof]')) b.onclick = () => zoom(choice,b.dataset.proof)
+  }
+
+  function confirmApproval() {
+    tab('renders')
+    const choice = current.choice
+    main.innerHTML = `
+      <section class="context stack">
+        <div><div class="label">Review coordinator context</div><h1>${label(choice)}</h1></div>
+        <p class="note">${text(original)}</p>
+        <div class="proof"></div>
+        <label>Implementation notes<textarea id="notes" rows="4" maxlength="2000"></textarea></label>
+        <p>${approved?'This replaces '+label(approved.choice)+' for future reads. ':''}Only the original request, selected views and these notes go to the coordinator.</p>
+        <div class="row"><button id="cancel">Back to renders</button><button class="end primary" id="confirm">${approved?'Replace approval':'Approve render'} ✓</button></div>
+      </section>`
+    proof(choice)
+    $('#notes').value = choice.notes ?? (current.brief===original?'':current.brief+'\n') +
+      (choice.id==='eventide-flat'
+        ? 'Keep the layout and Twilight icon. Use flat indigo surfaces, apricot primary actions, orchid tabs and mint repository matches. Remove the glow behind the icon.'
+        : 'Preserve the layout and Twilight icon. Use the '+choice.title+' palette ('+themes[choice.id][1].toLowerCase()+').')
+    $('#notes').oninput = e => { choice.notes = e.target.value }
+    $('#cancel').onclick = () => review()
+    $('#confirm').onclick = () => {
+      approved = {choice, notes:$('#notes').value.trim()}
+      context()
+    }
+  }
+
+  function context() {
+    tab('terminal')
+    main.innerHTML = `
+      <section class="context stack">
+        <div><div class="label">Terminal · Coordinator preview</div><h1>Work item context</h1></div>
+        <p class="note">${text(original)}</p>
+        <hr>
+        ${approved?`
+          <h2 class="approved">✓ ${label(approved.choice)}</h2>
+          <div class="proof"></div>
+          <p class="note">${text(approved.notes)}</p>`:'<p>No render approved.</p>'}
+        <p>Preview only. A running agent would need to reload this context.</p>
+        <div class="row">
+          <button id="back">← Renders</button>
+          ${approved?'<button id="locate">Show approved option</button><button class="quiet end" id="withdraw">Withdraw approval</button>':''}
+        </div>
+      </section>`
+    $('#back').onclick = $('#renders').onclick
+    if(approved) {
+      proof(approved.choice)
+      $('#locate').onclick = () => {
+        current = rounds[approved.choice.round-1]
+        current.choice = approved.choice
+        review()
+      }
+      $('#withdraw').onclick = () => { approved = null; context() }
+    }
+  }
+  $('#terminal').onclick = context
+  prepare()
+</script>
+</body>
+</html>
