@@ -59,8 +59,6 @@
   .source p { margin:4px 0 10px; color:var(--text) }
   .source p:last-child { margin-bottom:0 }
   .source small { color:var(--mint) }
-  .question { display:grid; gap:6px }
-  .question small { font-weight:400 }
   label select { margin-left:8px }
   .intro details[open] summary { margin-bottom:10px }
   #item { max-width:min(48vw,480px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
@@ -211,8 +209,8 @@
   }
 
   function sources(input) {
-    return `<div class="source"><small>Work item description</small><p>${text(input.request)}</p>
-      ${input.notes?'<small>Reference notes you added</small><p>'+text(input.notes)+'</p>':''}</div>`
+    return `<div class="source"><small>Request</small><p>${text(input.request)}</p>
+      ${input.notes?'<small>Reference notes</small><p>'+text(input.notes)+'</p>':''}</div>`
   }
 
   function prepare() {
@@ -221,38 +219,29 @@
     const input = brief || {request, notes:notes.trim()}
     // The demo can suggest a preview type from a literal term. It has no project discovery.
     const ui = /\b(app|website|dashboard|screens?|mobile|desktop|checkout|page|interface|ui|web|navigation|form)\b/i
-    const match = request.match(ui) || input.notes.match(ui)
-    const hint = match ? '“'+match[0]+'” in your '+(request.match(ui)?'description':'reference notes')+' suggests an interface.' :
-      'Composition starts with shapes and typography. Change the preview type to explore screen layouts.'
+    const match = ui.test(request) || ui.test(input.notes)
     main.innerHTML = `
       <section class="intro stack">
-        <div><div class="label">Render brief</div><h1>Plan the comparison</h1></div>
+        <h1>Render options</h1>
         ${sources(input)}
-        <div class="question">
-          <label>Preview type
-            <select id="kind"><option value="composition">Composition</option><option value="interface">Interface</option></select>
-          </label>
-          <small>${text(hint)}</small>
-        </div>
-        <label class="question"><span id="question"></span>
-          <small>Give each view a name on its own line, or leave this blank to use the description.</small>
-          <textarea id="views" rows="2" maxlength="500"></textarea>
+        <label>Preview type
+          <select id="kind"><option value="composition">Composition</option><option value="interface">Interface</option></select>
+        </label>
+        <label><span id="view-label"></span> (optional)
+          <textarea id="views" rows="2" maxlength="500" placeholder="One per line"></textarea>
         </label>
         <div class="row">
-          <button id="cancel">${current?'Cancel':'← Edit inputs'}</button>
+          <button id="cancel">${current?'Cancel':'← Edit brief'}</button>
           <button class="primary end" id="generate">${current?'Start new round':'Generate 4 previews'} →</button>
         </div>
-        <small>Local sketches illustrate layout and color. Free-form descriptions and feedback are recorded without calling a model.</small>
       </section>`
     const kind = $('#kind')
     kind.value = input.kind || (match?'interface':'composition')
-    const ask = () => {
-      $('#question').textContent = kind.value==='interface'
-        ? 'Which screens or states should each option show?'
-        : 'Which subjects or views should each option show?'
+    const updateLabel = () => {
+      $('#view-label').textContent = kind.value==='interface' ? 'Screens or states' : 'Subjects or views'
     }
-    kind.onchange = ask
-    ask()
+    kind.onchange = updateLabel
+    updateLabel()
     $('#views').value = input.labels || ''
     $('#cancel').onclick = () => current ? review() : start()
     $('#generate').onclick = () => {
