@@ -48,7 +48,7 @@
   small { font-size:12px }
   .stack { display:grid; gap:18px; align-content:start; min-width:0 }
   .intro { margin:clamp(10px,9vh,100px) auto 0; max-width:690px; gap:24px }
-  .intro h1 { font-size:clamp(24px,3vw,32px); margin:3px 0 8px; line-height:1.25 }
+  .intro h1 { font-size:clamp(24px,3vw,32px); margin-top:3px; line-height:1.25 }
   .intro label { font-weight:550 }
   textarea { font-weight:400 }
   .intro textarea { padding:15px; border-radius:12px }
@@ -187,7 +187,6 @@
         <div>
           <div class="label">Render brief</div>
           <h1>What do you want to explore?</h1>
-          <p>Start with the work item. Add any references or constraints that should shape the first round.</p>
         </div>
         <label>Work item description
           <textarea id="request" rows="4" maxlength="8000" placeholder="Describe the change, who it’s for and what it should accomplish."></textarea>
@@ -198,11 +197,7 @@
             <textarea id="context" rows="3" maxlength="4000" placeholder="Paste relevant requirements, existing design decisions or reference details."></textarea>
           </label>
         </details>
-        <hr>
-        <div class="row">
-          <small>Only the text you enter here is used. No project files are read.</small>
-          <button class="primary end" id="prepare">Prepare brief →</button>
-        </div>
+        <button class="primary end" id="prepare">Prepare brief →</button>
       </section>`
     $('#request').value = draft
     $('#context').value = notes
