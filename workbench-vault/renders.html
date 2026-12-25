@@ -30,7 +30,7 @@
     border:1px solid var(--edge); border-radius:10px; line-height:1.55; margin:8px 0 0 }
   ::placeholder { color:var(--muted) }
   select,option { background:var(--mantle) }
-  header,nav,.row,.views { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+  header,nav,.row { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
   header,nav { padding:0 26px; font-size:13px; border-bottom:1px solid var(--line) }
   header { background:var(--mantle); min-height:50px; color:var(--muted); padding-block:8px }
   header strong { font-size:16px; color:#f8e6d8; margin-right:20px }
@@ -74,9 +74,7 @@
   .types label:has(:focus-visible) { outline:2px solid var(--mint); outline-offset:3px }
   @media(max-width:650px) { .types { grid-template-columns:repeat(2,minmax(0,1fr)) } }
   #item { max-width:min(48vw,480px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-  .views { max-width:100%; min-width:0 }
-  .views button,dialog h2 { overflow-wrap:anywhere; min-width:0 }
-  .views button { text-align:left }
+  dialog h2 { overflow-wrap:anywhere; min-width:0 }
   .workspace .stack { grid-template-columns:minmax(0,1fr) }
   .proof button { overflow-wrap:anywhere; min-width:0; grid-template-columns:minmax(0,1fr) }
   .proof img { max-height:320px; object-fit:contain }
@@ -86,9 +84,6 @@
   .thumb img,.proof img { width:100%; display:block; border-radius:7px; border:1px solid var(--line) }
   .label { font-size:12px; color:var(--orchid); font-weight:600 }
   .workspace { display:grid; grid-template-columns:minmax(0,1fr) clamp(285px,26vw,350px); gap:28px }
-  .views { padding:3px; border-radius:9px; background:var(--mantle); gap:2px; margin-left:auto }
-  .views button { font-size:12px; padding:5px 10px; border:none; min-height:29px; color:var(--muted) }
-  .views [aria-pressed=true] { background:#373148; color:var(--text) }
   .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 14px; align-items:start }
   .tile { display:block; width:100%; padding:6px; border-radius:12px; text-align:left; border:2px solid transparent }
   .tile[aria-pressed=true] { border-color:var(--orchid); background:var(--editor) }
@@ -125,13 +120,13 @@
   @media(max-width:870px) {
     .workspace,.intro { grid-template-columns:1fr }
     .intro { max-width:600px } aside.stack { border:0; padding:0 6px }
-    .views { margin:0 } header,nav { padding-inline:14px; gap:10px }
+    header,nav { padding-inline:14px; gap:10px }
     header strong { margin-right:0 } header small { margin-left:0 }
   }
   @media(max-width:540px) {
     .grid { grid-template-columns:1fr } main { padding:14px }
     nav { gap:7px } nav svg { display:none } #status { width:100%; padding-bottom:6px }
-    .views button { padding-inline:6px } .tile { padding:4px }
+    .tile { padding:4px }
   }
 </style>
 </head>
@@ -159,7 +154,8 @@
   let original = ''
   let draft = ''
   let notes = ''
-  let brief, selectedView, current, approved
+  let optionsDraft = {}
+  let brief, current, approved
   const text = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
   const label = choice => 'Round ' + choice.round + ' · ' + choice.title
   function tab(id) {
@@ -174,7 +170,8 @@
     if(!confirm('Clear this prototype session, including all rounds and approval?')) return
     rounds.length = 0
     original = draft = notes = ''
-    brief = current = approved = selectedView = undefined
+    optionsDraft = {}
+    brief = current = approved = undefined
     start()
   }
   $('#plan').onclick = () => {
@@ -226,17 +223,17 @@
   }
 
   const types = {
-    interface: { name:'Interface', views:'Screens or states', layouts:['Split view','Card grid','Focus view','Side panel'],
+    interface: { name:'Interface', layouts:['Split view','Card grid','Focus view','Side panel'],
       match:/\b(app|website|dashboard|screens?|mobile|desktop|checkout|page|interface|ui|web|navigation|form)\b/i },
-    component: { name:'Component', views:'Variants or states', layouts:['Inline','Stacked','Compact','Expanded'],
+    component: { name:'Component', layouts:['Inline','Stacked','Compact','Expanded'],
       match:/\b(components?|widgets?|buttons?|cards?|inputs?|modals?|dropdowns?|controls?|toggles?)\b/i },
-    flow: { name:'User flow', views:'Scenarios', layouts:['Sequence','Guided steps','Branching','Single page'],
+    flow: { name:'User flow', layouts:['Sequence','Guided steps','Branching','Single page'],
       match:/\b(user flows?|flows?|journeys?|onboarding|wizard|multi-step|walkthrough)\b/i },
-    diagram: { name:'Diagram', views:'Systems or processes', thumbnail:2, layouts:['Pipeline','Hub and spoke','Hierarchy','Cycle'],
+    diagram: { name:'Diagram', thumbnail:2, layouts:['Pipeline','Hub and spoke','Hierarchy','Cycle'],
       match:/\b(diagrams?|flowcharts?|architecture|topology|dependencies|process map)\b/i },
-    chart: { name:'Data visualization', views:'Metrics or datasets', layouts:['Columns','Line','Bars','Area'],
+    chart: { name:'Data visualization', layouts:['Columns','Line','Bars','Area'],
       match:/\b(charts?|graphs?|plots?|data visuali[sz]ations?|data ?viz)\b/i },
-    composition: { name:'Graphic design', views:'Subjects or views', layouts:['Offset','Stacked','Centered','Asymmetric'],
+    composition: { name:'Graphic design', layouts:['Offset','Stacked','Centered','Asymmetric'],
       match:/\b(graphic design|composition|poster|print|flyer|typography|cover|banner)\b/i }
   }
 
@@ -258,7 +255,7 @@
   function prepare() {
     tab('renders')
     const request = original || draft.trim()
-    const input = brief || {request, notes:notes.trim()}
+    const input = current?.input || {request, notes:notes.trim(), ...optionsDraft}
     const suggested = suggestSketch(request,input.notes)
     const selected = input.kind || (examples[suggested] ? 'composition' : suggested)
     main.innerHTML = `
@@ -266,42 +263,35 @@
         <h1>Render options</h1>
         ${sources(input)}
         <fieldset>
-          <legend>Preview type</legend>
+          <legend>Render type</legend>
           <div class="types">${Object.entries(types).map(([kind,type]) => `
             <label>
               <input type="radio" name="kind" value="${kind}" ${kind===selected?'checked':''}>
-              <img alt="" src="${sketch({kind,layout:type.thumbnail ?? 0},'',true)}">
+              <img alt="" src="${sketch({kind,layout:type.thumbnail ?? 0},true)}">
               ${type.name}
             </label>`).join('')}
           </div>
         </fieldset>
-        <label><span id="view-label"></span> (optional)
-          <textarea id="views" rows="2" maxlength="500" placeholder="One per line"></textarea>
+        <label>Specifics (optional)
+          <textarea id="specifics" rows="3" maxlength="4000" placeholder="What should the renders include or avoid?"></textarea>
         </label>
         <div class="row">
           <button id="cancel">${current?'Cancel':'← Edit brief'}</button>
           <button class="primary end" id="generate">${current?'Start new round':'Generate 4 previews'} →</button>
         </div>
       </section>`
-    const kind = () => $('input[name="kind"]:checked').value
-    const updateLabel = () => {
-      $('#view-label').textContent = types[kind()].views
+    $('#specifics').value = input.specifics || ''
+    if(!current) {
+      $('.types').onchange = e => { optionsDraft.kind = e.target.value }
+      $('#specifics').oninput = e => { optionsDraft.specifics = e.target.value }
     }
-    $('.types').onchange = updateLabel
-    updateLabel()
-    $('#views').value = input.labels || ''
     $('#cancel').onclick = () => current ? review() : start()
     $('#generate').onclick = () => {
       original = request
-      const labels = $('#views').value.trim()
-      const views = [...new Set(labels.split('\n').map(name=>name.trim()).filter(Boolean))]
-      if(!views.length) {
-        const title = Array.from(request.split('\n')[0].trim())
-        views.push(title.length>60 ? title.slice(0,59).join('')+'…' : title.join(''))
-      }
-      const type = kind()
+      const specifics = $('#specifics').value.trim()
+      const type = $('input[name="kind"]:checked').value
       const example = type==='composition' && examples[suggested] ? suggested : null
-      brief = {request, notes:input.notes, kind:type, example, labels, views}
+      brief = {request, notes:input.notes, kind:type, example, specifics}
       generate()
     }
   }
@@ -314,7 +304,7 @@
     ['Lagoon', '#e4f6f8', '#12334b', '#086690', '#73ccce'],
     ['Ember', '#40222b', '#ffefe3', '#ffab75', '#b65258']
   ]
-  function sketch(choice,view,thumbnail=false) {
+  function sketch(choice,thumbnail=false) {
     const {kind,layout,palette} = choice
     const [,paper,ink,accent,tint] = thumbnail
       ? ['', '#2d2940','#e4dfe6','#d1aef6','#71618e'] : palettes[palette]
@@ -324,9 +314,10 @@
     const shape = (d,color) => `<path d="${d}" fill="${color}"/>`
     const stroke = (d,color,width=8) => `<path d="${d}" stroke="${color}" stroke-width="${width}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
     const caption = (x,y,size,limit,center=false) => {
-      if(!view) return ''
-      const chars = Array.from(view)
-      const title = chars.length > limit ? chars.slice(0,limit-1).join('')+'…' : view
+      if(thumbnail) return ''
+      const subject = original.split('\n')[0].trim()
+      const chars = Array.from(subject)
+      const title = chars.length > limit ? chars.slice(0,limit-1).join('')+'…' : subject
       const width = size * limit * .56
       const measure = document.createElement('canvas').getContext('2d')
       measure.font = '650 '+size+'px Segoe UI, sans-serif'
@@ -514,13 +505,13 @@
     rounds.push(current)
     review()
   }
-  function image(choice,view) {
-    return '<img src="' + sketch(choice,view) + '" alt="' + choice.title + ' · ' + text(view).replaceAll('"','&quot;') + '">'
+  function image(choice) {
+    return '<img src="' + sketch(choice) + '" alt="' + label(choice) + '">'
   }
-  function zoom(choice,view,compareWith = null) {
+  function zoom(choice,compareWith = null) {
     function show(c) {
-      $('#zoom-title').textContent = label(c) + ' · ' + view
-      $('dialog img').src = sketch(c,view)
+      $('#zoom-title').textContent = label(c)
+      $('dialog img').src = sketch(c)
       $('dialog img').alt = $('#zoom-title').textContent
       const other = c===choice ? compareWith : choice
       $('#compare').style.display = other ? 'inline-flex' : 'none'
@@ -544,7 +535,6 @@
     const scroll = window.scrollY
     tab('renders')
     const {number, parent, guidance, choices, choice} = current
-    if(!current.input.views.includes(selectedView)) selectedView = current.input.views[0]
     const isApproved = approved?.choice===choice
     main.innerHTML = `
       <div class="workspace">
@@ -554,12 +544,11 @@
             <select aria-label="Round history" id="round">
               ${rounds.map(r=>'<option value="'+r.number+'">Round '+r.number+(r.parent?' · From '+r.parent.title:' · New directions')+'</option>').join('')}
             </select>
-            ${current.input.views.length>1?`<div class="views">${current.input.views.map((v,i)=>'<button data-view="'+i+'" aria-pressed="'+(v===selectedView)+'">'+text(v)+'</button>').join('')}</div>`:''}
           </div>
           <div class="grid">
             ${choices.map((c,i)=>`
               <button class="tile" aria-pressed="${c===choice}" data-option="${i}">
-                <span class="thumb">${image(c,selectedView)}</span>
+                <span class="thumb">${image(c)}</span>
                 <span class="row"><b>${c.title}</b>${approved?.choice===c?'<span class="approved">✓ Approved</span>':''}
                   ${c===choice?'<span class="checked">✓ Selected</span>':''}</span>
                 <small>${c.detail}</small>
@@ -573,8 +562,9 @@
           </div>
           ${parent?'<div><small>Refined from</small><br><button id="parent">↳ '+label(parent)+'</button></div>':''}
           ${guidance?'<div><small>Round feedback</small><p class="note">'+text(guidance)+'</p></div>':''}
-          <details><summary>Sources for this round</summary>${sources(current.input)}
-            <p>${current.input.labels?'Your views':'From description'} · ${text(current.input.views.join(' · '))}</p>
+          <details><summary>Round details</summary>${sources(current.input)}
+            <p>Render type · ${types[current.input.kind].name}</p>
+            ${current.input.specifics?'<p class="note">'+text(current.input.specifics)+'</p>':''}
           </details>
           <hr>
           <label>Feedback<textarea id="feedback" rows="4" maxlength="1500" placeholder="What should stay? What would you change?"></textarea></label>
@@ -582,7 +572,7 @@
           <button class="primary" id="refine">Refine selected →</button>
           <button id="fresh">New round from brief</button>
           <small>A new round uses the latest brief without the selected sketch.</small>
-          <button id="edit" class="quiet">Edit preview type and views</button>
+          <button id="edit" class="quiet">Edit render options</button>
           <hr>
           <button id="approve">${isApproved?'View approval':approved?'Review replacement':'Review for approval'}</button>
           ${approved&&!isApproved?'<button class="quiet" id="active">View current approval</button>':''}
@@ -596,11 +586,6 @@
       review(true)
       main.querySelector('[data-option="'+b.dataset.option+'"]').focus({preventScroll:true})
     }
-    for(const b of main.querySelectorAll('[data-view]')) b.onclick = () => {
-      selectedView = current.input.views[Number(b.dataset.view)]
-      review(true)
-      main.querySelector('[data-view="'+b.dataset.view+'"]').focus({preventScroll:true})
-    }
     if(parent) $('#parent').onclick = () => {
       current = rounds[parent.round-1]
       current.choice = parent
@@ -613,16 +598,15 @@
     $('#refine').onclick = () => generate(choice,choice.feedback.trim(),choice.keep)
     $('#fresh').onclick = () => generate(null,choice.feedback.trim())
     $('#edit').onclick = prepare
-    $('#zoom').onclick = () => zoom(choice,selectedView,parent)
+    $('#zoom').onclick = () => zoom(choice,parent)
     $('#approve').onclick = () => isApproved ? context() : confirmApproval()
     if($('#active')) $('#active').onclick = context
     if(keepPosition) window.scrollTo(0,scroll)
   }
 
   function proof(choice) {
-    const screens = rounds[choice.round-1].input.views
-    $('.proof').innerHTML = screens.map((v,i)=>'<button data-proof="'+i+'">'+image(choice,v)+text(v)+'</button>').join('')
-    for(const b of main.querySelectorAll('[data-proof]')) b.onclick = () => zoom(choice,screens[Number(b.dataset.proof)])
+    $('.proof').innerHTML = '<button>'+image(choice)+'</button>'
+    $('.proof button').onclick = () => zoom(choice)
   }
 
   function confirmApproval() {
@@ -634,7 +618,7 @@
         <p class="note">${text(original)}</p>
         <div class="proof"></div>
         <label>Implementation notes<textarea id="notes" rows="4" maxlength="2000"></textarea></label>
-        <p>${approved?'This replaces '+label(approved.choice)+' for future reads. ':''}Only the original request, selected views and these notes go to the coordinator.</p>
+        <p>${approved?'This replaces '+label(approved.choice)+' for future reads. ':''}Only the original request, selected render and these notes go to the coordinator.</p>
         <div class="row"><button id="cancel">Back to renders</button><button class="end primary" id="confirm">${approved?'Replace approval':'Approve render'} ✓</button></div>
       </section>`
     proof(choice)
