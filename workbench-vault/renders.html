@@ -61,10 +61,10 @@
   .source small { color:var(--mint) }
   label select { margin-left:8px }
   .intro details[open] summary { margin-bottom:10px }
-  .intro.options { margin-top:clamp(0px,calc(50vh - 385px),65px); max-width:760px; gap:20px }
+  .intro.options { margin-top:clamp(0px,calc(50vh - 385px),65px); gap:20px }
   .options fieldset { border:0; padding:0; margin:0; min-width:0 }
   .options legend { font-weight:550; padding:0; margin-bottom:8px }
-  .types { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px }
+  .types { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
   .types label { position:relative; cursor:pointer; display:grid; gap:5px; padding:5px 8px 10px;
     background:var(--editor); border:1px solid var(--line); border-radius:10px; text-align:center; font-size:13px }
   .types img { width:100%; height:72px; object-fit:contain }
@@ -236,18 +236,22 @@
       match:/\b(diagrams?|flowcharts?|architecture|topology|dependencies|process map)\b/i },
     chart: { name:'Chart', views:'Metrics or datasets', layouts:['Columns','Line','Bars','Area'],
       match:/\b(charts?|graphs?|plots?|data visuali[sz]ation|dataviz)\b/i },
-    logo: { name:'Logo or icon', views:'Names or uses', layouts:['Radial','Folded','Orbit','Interlock'],
-      match:/\b(logos?|icons?|logomark|wordmark|app icon|favicon|brand mark)\b/i },
-    illustration: { name:'Illustration', views:'Subjects or scenes', layouts:['Ridgeline','Coast','Valley','Night sky'],
-      match:/\b(illustrations?|scenes?|landscape|concept art|drawing|artwork)\b/i },
-    composition: { name:'Composition', views:'Subjects or views', thumbnail:1, layouts:['Offset','Stacked','Centered','Asymmetric'],
+    composition: { name:'Free composition', views:'Subjects or views', layouts:['Offset','Stacked','Centered','Asymmetric'],
       match:/\b(composition|poster|print|flyer|typography|cover|banner)\b/i }
   }
 
-  function suggestType(request, notes) {
+  // These sketches are examples within Free composition, not separate user choices.
+  const examples = {
+    logo: { layouts:['Radial','Folded','Orbit','Interlock'],
+      match:/\b(logos?|icons?|logomark|wordmark|favicon|brand mark)\b/i },
+    illustration: { layouts:['Ridgeline','Coast','Valley','Night sky'],
+      match:/\b(illustrations?|scenes?|landscape|concept art|drawing|artwork)\b/i }
+  }
+
+  function suggestSketch(request, notes) {
     // Prefer a specific deliverable ("app icon") over its medium ("app").
     const priority = ['logo','diagram','chart','flow','component','illustration','composition','interface']
-    const match = value => priority.find(key => types[key].match.test(value))
+    const match = value => priority.find(key => (examples[key] || types[key]).match.test(value))
     return match(request) || match(notes) || 'composition'
   }
 
@@ -255,7 +259,8 @@
     tab('renders')
     const request = original || draft.trim()
     const input = brief || {request, notes:notes.trim()}
-    const selected = input.kind || suggestType(request,input.notes)
+    const suggested = suggestSketch(request,input.notes)
+    const selected = input.kind || (examples[suggested] ? 'composition' : suggested)
     main.innerHTML = `
       <section class="intro options stack">
         <h1>Render options</h1>
@@ -294,7 +299,9 @@
         const title = Array.from(request.split('\n')[0].trim())
         views.push(title.length>60 ? title.slice(0,59).join('')+'…' : title.join(''))
       }
-      brief = {request, notes:input.notes, kind:kind(), labels, views}
+      const type = kind()
+      const example = type==='composition' && examples[suggested] ? suggested : null
+      brief = {request, notes:input.notes, kind:type, example, labels, views}
       generate()
     }
   }
@@ -433,9 +440,11 @@
           if(layout===1) for(const [x,y] of points) art += disk(x,y,14,accent)+disk(x,y,6,paper)
         }
       }
-    } else if(kind==='logo') {
-      const cy = thumbnail?240:202
-      art += `<g transform="translate(396 ${cy})">`
+    } else if(thumbnail) {
+      art += disk(495,206,150,tint)+shape('M69 385L283 76 489 385Z',accent)
+      art += stroke('M281 365Q498 89 685 329',ink,28)
+    } else if(choice.example==='logo') {
+      art += '<g transform="translate(396 202)">'
       if(layout===0) {
         for(let i=0;i<8;i++) art += `<g transform="rotate(${i*45})">`+
           shape('M0 -32Q-75 -86 0 -152Q75 -86 0 -32Z',i%2?accent:tint)+'</g>'
@@ -450,7 +459,7 @@
         art += stroke('M-43 43L43 -43',ink,36)
       }
       art += '</g>'+caption(396,432,39,26,true)
-    } else if(kind==='illustration') {
+    } else if(choice.example==='illustration') {
       art += caption(396,65,32,33,true)
       if(layout===0) {
         art += disk(552,220,104,accent)+shape('M0 358L244 125 500 377 659 212 792 328V480H0Z',tint)
@@ -496,10 +505,10 @@
       const palette = !parent ? (i+(number-1)*2)%palettes.length :
         varyLayout ? parent.palette : (parent.palette+1+i)%palettes.length
       const name = palettes[palette][0]
-      const direction = types[input.kind].layouts[layout]
+      const direction = (examples[input.example] || types[input.kind]).layouts[layout]
       const title = parent && !varyLayout ? name : direction
       const detail = parent && !varyLayout ? direction : name
-      return {kind:input.kind, layout, palette, round:number, title, detail, feedback:''}
+      return {kind:input.kind, example:input.example, direction, layout, palette, round:number, title, detail, feedback:''}
     })
     current = {number, parent, guidance, input, choices, choice:choices[0]}
     rounds.push(current)
@@ -629,7 +638,7 @@
         <div class="row"><button id="cancel">Back to renders</button><button class="end primary" id="confirm">${approved?'Replace approval':'Approve render'} ✓</button></div>
       </section>`
     proof(choice)
-    $('#notes').value = choice.notes ?? types[choice.kind].name+' · '+types[choice.kind].layouts[choice.layout]+
+    $('#notes').value = choice.notes ?? types[choice.kind].name+' · '+choice.direction+
       ' · '+palettes[choice.palette][0]
     $('#notes').oninput = e => { choice.notes = e.target.value }
     $('#cancel').onclick = () => review()

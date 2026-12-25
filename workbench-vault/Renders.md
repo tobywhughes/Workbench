@@ -20,7 +20,7 @@ Put **Renders** between Orchestrator and Terminal on an existing work item. Star
 
 ![[renders-types.png]]
 
-The prototype checks the request first and falls back to reference notes. A specific match like “app icon” takes priority over “app”. If nothing matches, it starts with Composition. The user can change the selection before generating or start another round with a different type. Each round keeps its original type.
+The prototype checks the request first and falls back to reference notes. It suggests **Free composition** for logos, icons, illustrations and posters, or when no type matches. The brief determines which sketches appear. For example, “app icon” suggests marks even though the request includes “app”. The user can change the selection before generating. Each round keeps its original type.
 
 | Type | What to compare |
 | --- | --- |
@@ -29,9 +29,7 @@ The prototype checks the request first and falls back to reference notes. A spec
 | User flow | How someone moves through a task |
 | Diagram | Relationships between systems or steps |
 | Chart | Ways to present a metric. The sketches use sample data. |
-| Logo or icon | Silhouettes and marks |
-| Illustration | Framing and composition of a scene |
-| Composition | Arrangements of type and shapes |
+| Free composition | Marks, scenes, typography and other visual arrangements |
 
 The Interface example below uses an overview screen and two user-named views.
 
