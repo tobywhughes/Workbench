@@ -11,7 +11,7 @@ Put **Renders** between Orchestrator and Terminal on an existing work item. Star
 ![[renders-brief.png]]
 
 1. Describe the work and choose **Prepare brief**. Check the suggested **Render type** and change it if needed.
-2. Use **Specifics** for anything to include, avoid or keep consistent. This optional field stays the same across render types. The prototype saves the full text in **Round details**. A live generator would use it alongside the request and reference notes.
+2. Use **Design notes** for anything to include, avoid or keep consistent. This optional field stays the same across render types. The prototype saves the full text in **Round details**. A live generator would use it alongside the request and reference notes.
 3. Select a sketch. Keep its layout to try other colors, keep its palette to try other layouts, or request a fresh round. Open **Full size** on a refinement to compare it with its parent.
 4. Review the selected render and edit the implementation notes before approving. Explore an earlier round and check that the coordinator preview still shows the approved version.
 5. **New work item** clears this demo session after confirmation. Reloading also resets it.
@@ -60,7 +60,7 @@ After each answer, update the brief and recheck the remaining gaps. Stop asking 
 
 ## Review and branch
 
-Show the current round as a gallery. Each option has a stable name, a short account of what changed and one or more views. When the brief calls for multiple views, the flow should identify them from the request and specifics. Line breaks in the text have no special meaning. Switch the view for the whole gallery, or inspect an option at full size and toggle back to its parent. Keep round history and the current approval reachable from the gallery.
+Show the current round as a gallery. Each option has a stable name, a short account of what changed and one or more views. When the brief calls for multiple views, the flow should identify them from the request and design notes. Line breaks in the text have no special meaning. Switch the view for the whole gallery, or inspect an option at full size and toggle back to its parent. Keep round history and the current approval reachable from the gallery.
 
 | Action | Input to the next step | What stays unchanged |
 | --- | --- | --- |
