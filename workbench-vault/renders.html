@@ -78,7 +78,6 @@
   .workspace .stack { grid-template-columns:minmax(0,1fr) }
   .proof button { overflow-wrap:anywhere; min-width:0; grid-template-columns:minmax(0,1fr) }
   .proof img { max-height:320px; object-fit:contain }
-  .requested { color:var(--text); font-size:16px; font-weight:550; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   #reset { font-size:12px; min-height:28px; padding:4px 8px }
   [hidden] { display:none !important }
   .thumb img,.proof img { width:100%; display:block; border-radius:7px; border:1px solid var(--line) }
@@ -237,17 +236,19 @@
       match:/\b(graphic design|composition|poster|print|flyer|typography|cover|banner)\b/i }
   }
 
-  // The brief determines which graphic design sketches to show.
+  // Some briefs specify a narrower example within a render type.
   const examples = {
-    logo: { layouts:['Radial','Folded','Orbit','Interlock'],
+    line: { kind:'chart', layouts:['Markers','End label','Point labels','Trend line'],
+      match:/\bline (graphs?|charts?|plots?)\b/i },
+    logo: { kind:'composition', layouts:['Radial','Folded','Orbit','Interlock'],
       match:/\b(logos?|icons?|logomark|wordmark|favicon|brand mark)\b/i },
-    illustration: { layouts:['Ridgeline','Coast','Valley','Night sky'],
+    illustration: { kind:'composition', layouts:['Ridgeline','Coast','Valley','Night sky'],
       match:/\b(illustrations?|scenes?|landscape|concept art|drawing|artwork)\b/i }
   }
 
   function suggestSketch(request, notes) {
     // Prefer a specific deliverable ("app icon") over its medium ("app").
-    const priority = ['logo','diagram','chart','flow','component','illustration','composition','interface']
+    const priority = ['logo','diagram','line','chart','flow','component','illustration','composition','interface']
     const match = value => priority.find(key => (examples[key] || types[key]).match.test(value))
     return match(request) || match(notes) || 'composition'
   }
@@ -257,7 +258,7 @@
     const request = original || draft.trim()
     const input = current?.input || {request, notes:notes.trim(), ...optionsDraft}
     const suggested = suggestSketch(request,input.notes)
-    const selected = input.kind || (examples[suggested] ? 'composition' : suggested)
+    const selected = input.kind || examples[suggested]?.kind || suggested
     main.innerHTML = `
       <section class="intro options stack">
         <h1>Render options</h1>
@@ -290,7 +291,7 @@
       original = request
       const specifics = $('#specifics').value.trim()
       const type = $('input[name="kind"]:checked').value
-      const example = type==='composition' && examples[suggested] ? suggested : null
+      const example = type===examples[suggested]?.kind ? suggested : null
       brief = {request, notes:input.notes, kind:type, example, specifics}
       generate()
     }
@@ -413,6 +414,31 @@
         art += stroke('M396 124C677 124 677 394 396 394S115 124 396 124',ink)
         art += node(396,124,true)+node(606,259)+node(396,394)+node(186,259)
       }
+    } else if(choice.example==='line') {
+      const values = [32,54,45,70,58,76,90]
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul']
+      const monthly = /\bmonths?\b|\bmonthly\b/i.test(original)
+      const points = values.map((v,i)=>[92+i*103,390-v*2.8])
+      const tick = (x,y,value,size=24,anchor='middle') =>
+        `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" font-family="Segoe UI,sans-serif" fill="${ink}">${value}</text>`
+      art += tick(48,63,monthly?'Monthly trends':'Trend',34,'start')+tick(744,62,'Sample data',22,'end')
+      for(const v of [0,50,100]) {
+        const y = 390-v*2.8
+        art += rect(92,y,618,2,ink,0,.16)+tick(70,y+8,v,22,'end')
+      }
+      if(layout===3) {
+        const mean = values.reduce((sum,v)=>sum+v,0)/values.length
+        const slope = values.reduce((sum,v,i)=>sum+(i-3)*v,0)/28
+        art += `<path d="M92 ${390-(mean-3*slope)*2.8}L710 ${390-(mean+3*slope)*2.8}" fill="none" stroke="${ink}" stroke-width="5" stroke-dasharray="13 10" opacity=".6"/>`
+      }
+      art += stroke('M'+points.join('L'),accent,9)
+      points.forEach(([x,y],i)=>{
+        art += tick(x,438,monthly?months[i]:i+1)
+        if(layout===0) art += disk(x,y,14,accent)+disk(x,y,6,paper)
+        if(layout===2 || (layout===1 && i===values.length-1)) {
+          art += disk(x,y,11,accent)+tick(x,y-23,values[i],27)
+        }
+      })
     } else if(kind==='chart') {
       art += caption(60,73,34,25)
       if(!thumbnail) art += `<text x="730" y="72" text-anchor="end" font-size="21" font-family="Segoe UI,sans-serif" fill="${ink}">Sample data</text>`
@@ -534,15 +560,15 @@
   function review(keepPosition = false) {
     const scroll = window.scrollY
     tab('renders')
-    const {number, parent, guidance, choices, choice} = current
+    const {parent, guidance, choices, choice} = current
     const isApproved = approved?.choice===choice
     main.innerHTML = `
       <div class="workspace">
         <section class="stack">
-          <div class="requested">${text(original)}</div>
           <div class="row">
-            <select aria-label="Round history" id="round">
-              ${rounds.map(r=>'<option value="'+r.number+'">Round '+r.number+(r.parent?' · From '+r.parent.title:' · New directions')+'</option>').join('')}
+            <h2>${types[current.input.kind].name}</h2>
+            <select class="end" aria-label="Round history" id="round">
+              ${rounds.map(r=>'<option value="'+r.number+'">Round '+r.number+'</option>').join('')}
             </select>
           </div>
           <div class="grid">
@@ -550,36 +576,30 @@
               <button class="tile" aria-pressed="${c===choice}" data-option="${i}">
                 <span class="thumb">${image(c)}</span>
                 <span class="row"><b>${c.title}</b>${approved?.choice===c?'<span class="approved">✓ Approved</span>':''}
-                  ${c===choice?'<span class="checked">✓ Selected</span>':''}</span>
+                  ${c===choice?'<span class="checked" aria-hidden="true">✓</span>':''}</span>
                 <small>${c.detail}</small>
               </button>`).join('')}
           </div>
         </section>
         <aside class="stack">
-          <div>
-            <div class="label">Round ${number} · Selected</div>
-            <div class="row"><h2>${choice.title}</h2><button class="end" id="zoom">Full size ↗</button></div>
-          </div>
-          ${parent?'<div><small>Refined from</small><br><button id="parent">↳ '+label(parent)+'</button></div>':''}
-          ${guidance?'<div><small>Round feedback</small><p class="note">'+text(guidance)+'</p></div>':''}
+          <div class="row"><h2>${choice.title}</h2><button class="end" id="zoom">Full size ↗</button></div>
+          ${parent?'<div><button id="parent">From '+label(parent)+'</button></div>':''}
           <details><summary>Round details</summary>${sources(current.input)}
-            <p>Render type · ${types[current.input.kind].name}</p>
-            ${current.input.specifics?'<p class="note">'+text(current.input.specifics)+'</p>':''}
+            ${current.input.specifics?'<p>Design notes</p><p class="note">'+text(current.input.specifics)+'</p>':''}
+            ${guidance?'<p>Round feedback</p><p class="note">'+text(guidance)+'</p>':''}
           </details>
           <hr>
-          <label>Feedback<textarea id="feedback" rows="4" maxlength="1500" placeholder="What should stay? What would you change?"></textarea></label>
-          <label>When refining<select id="keep"><option value="layout">Keep layout</option><option value="palette">Keep palette</option></select></label>
-          <button class="primary" id="refine">Refine selected →</button>
+          <label>Feedback<textarea id="feedback" rows="4" maxlength="1500"></textarea></label>
+          <label>Keep<select id="keep"><option value="layout">Layout</option><option value="palette">Palette</option></select></label>
+          <button class="primary" id="refine">Refine →</button>
           <button id="fresh">New round from brief</button>
-          <small>A new round uses the latest brief without the selected sketch.</small>
           <button id="edit" class="quiet">Edit render options</button>
           <hr>
-          <button id="approve">${isApproved?'View approval':approved?'Review replacement':'Review for approval'}</button>
+          <button id="approve">${isApproved?'View approval':approved?'Review replacement':'Review &amp; approve'}</button>
           ${approved&&!isApproved?'<button class="quiet" id="active">View current approval</button>':''}
-          <small>Prototype sketches · Feedback stays with the round. A live model would interpret it.</small>
         </aside>
       </div>`
-    $('#round').value = number
+    $('#round').value = current.number
     $('#round').onchange = e => { current = rounds[Number(e.target.value)-1]; review() }
     for(const b of main.querySelectorAll('[data-option]')) b.onclick = () => {
       current.choice = choices[Number(b.dataset.option)]

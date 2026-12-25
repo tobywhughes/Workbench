@@ -31,7 +31,7 @@ The prototype checks the request first and falls back to reference notes. It sug
 | Data visualization | Ways to compare values and show trends using sample data |
 | Graphic design | Logos, icons, illustrations, posters and typography |
 
-The Interface example below compares four layouts for the same request.
+The first round below compares four line graphs using the same monthly sample data.
 
 ![[renders-review.png]]
 
