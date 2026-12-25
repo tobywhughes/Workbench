@@ -12,7 +12,7 @@ Put **Renders** between Orchestrator and Terminal on an existing work item. Star
 
 1. Describe the work and choose **Prepare brief**. Check the suggested **Render type** and change it if needed.
 2. Use **Design notes** for anything to include, avoid or keep consistent. This optional field stays the same across render types. The prototype saves the full text in **Round details**. A live generator would use it alongside the request and reference notes.
-3. Select a sketch. Keep its layout to try other colors, keep its palette to try other layouts, or request a fresh round. Open **Full size** on a refinement to compare it with its parent.
+3. Select a sketch, enter feedback and choose **Generate next round**. Try “Keep the colors and change the layout” or “Start over”. Open **Full size** on a refinement to compare it with its parent.
 4. Review the selected render and edit the implementation notes before approving. Explore an earlier round and check that the coordinator preview still shows the approved version.
 5. **New work item** clears this demo session after confirmation. Reloading also resets it.
 
@@ -65,11 +65,14 @@ Show the current round as a gallery. Each option has a stable name, a short acco
 | Action | Input to the next step | What stays unchanged |
 | --- | --- | --- |
 | Select | One option for inspection | History and coordinator context |
-| Refine selected | Brief, selected artifact, what to keep and requested changes | Parent and sibling options |
-| New round | Brief and optional new guidance, with no parent image | All earlier rounds and their feedback |
+| Generate next round | Brief, feedback and the selected reference when relevant | Earlier rounds and the current approval |
 | Approve | Exact option and views, reviewed implementation notes | Original description and other options |
 
-Feedback belongs to the request that uses it. Keep “preserve the icon silhouette” on the chosen branch. Promote a constraint to the brief explicitly if it should apply to every future direction. A fresh round starts from that brief even if the gallery had an option selected. An earlier option can be refined at any time.
+The agent reads the feedback alongside the brief and selection. “Keep the silhouette, soften the corners” uses the selected image as a parent. “None of these work, try something more playful” starts from the brief without a parent. The agent decides which features to preserve. The user has one action in both cases.
+
+Save the feedback and the chosen parent, if any, with the new round. An earlier option can still be refined. Keep branch-specific feedback out of the shared brief unless the user makes it a general constraint.
+
+The prototype simulates this with a few English phrase matches. Blank feedback starts from the latest brief. Unrecognized feedback keeps the selected layout and varies the palette.
 
 For a request outside software, such as a festival poster, ask about viewing distance or print size if it affects legibility. Use the event details the user supplies. Keep those details fixed while comparing compositions. A full poster and a thumbnail might be useful views if the user plans to publish both.
 

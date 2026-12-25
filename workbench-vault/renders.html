@@ -59,7 +59,6 @@
   .source p { margin:4px 0 10px; color:var(--text) }
   .source p:last-child { margin-bottom:0 }
   .source small { color:var(--mint) }
-  label select { margin-left:8px }
   .intro details[open] summary { margin-bottom:10px }
   .intro.options { margin-top:clamp(0px,calc(50vh - 385px),65px); gap:20px }
   .options fieldset { border:0; padding:0; margin:0; min-width:0 }
@@ -512,11 +511,22 @@
     return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.toWellFormed())
   }
 
-  function generate(parent = null, guidance = '', keep = 'layout') {
+  // Local stand-in for the agent's decision about which reference to use.
+  function planRound(choice, feedback) {
+    const keep = feedback.match(/\b(?:keep|preserve|retain|same) (?:the |this |these |its |current |same )*(palette|colou?rs?|layout|structure)\b/i)
+    if(keep) return {parent:choice, varyLayout:/palette|colou?r/i.test(keep[1])}
+
+    const restart = /\b(start (over|fresh|again)|from (scratch|the brief)|none of these|scrap (this|these))\b/i
+    const explore = /\b((something|anything) (\w+ )?different|(fresh|new|different) (directions?|concepts?|ideas?|approach))\b/i
+    if(!feedback || restart.test(feedback) || explore.test(feedback)) return {parent:null}
+
+    const varyLayout = /\b(change|try|explore|different|new|other|alternate|alternative) (the |a )?(layouts?|structure|arrangements?)\b/i.test(feedback)
+    return {parent:choice, varyLayout}
+  }
+
+  function generate({parent = null, guidance = '', varyLayout = false} = {}) {
     const number = rounds.length + 1
     const input = parent ? current.input : brief
-    if(current && guidance) current.choice.feedback = ''
-    const varyLayout = parent && keep==='palette'
     const choices = Array.from({length:varyLayout?3:4},(_,i)=>{
       const layout = !parent ? (i+number-1)%4 : varyLayout ? (parent.layout+1+i)%4 : parent.layout
       const palette = !parent ? (i+(number-1)*2)%palettes.length :
@@ -590,9 +600,7 @@
           </details>
           <hr>
           <label>Feedback<textarea id="feedback" rows="4" maxlength="1500"></textarea></label>
-          <label>Keep<select id="keep"><option value="layout">Layout</option><option value="palette">Palette</option></select></label>
-          <button class="primary" id="refine">Refine →</button>
-          <button id="fresh">New round from brief</button>
+          <button class="primary" id="next">Generate next round →</button>
           <button id="edit" class="quiet">Edit render options</button>
           <hr>
           <button id="approve">${isApproved?'View approval':approved?'Review replacement':'Review &amp; approve'}</button>
@@ -613,10 +621,11 @@
     }
     $('#feedback').value = choice.feedback
     $('#feedback').oninput = e => { choice.feedback = e.target.value }
-    $('#keep').value = choice.keep || 'layout'
-    $('#keep').onchange = e => { choice.keep = e.target.value }
-    $('#refine').onclick = () => generate(choice,choice.feedback.trim(),choice.keep)
-    $('#fresh').onclick = () => generate(null,choice.feedback.trim())
+    $('#next').onclick = () => {
+      const guidance = choice.feedback.trim()
+      generate({guidance, ...planRound(choice,guidance)})
+      choice.feedback = ''
+    }
     $('#edit').onclick = prepare
     $('#zoom').onclick = () => zoom(choice,parent)
     $('#approve').onclick = () => isApproved ? context() : confirmApproval()
