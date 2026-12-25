@@ -28,7 +28,7 @@ The prototype checks the request first and falls back to reference notes. It sug
 | Component | Variants of a single control or widget |
 | User flow | How someone moves through a task |
 | Diagram | Relationships between systems or steps |
-| Chart | Ways to present a metric. The sketches use sample data. |
+| Data visualization | Ways to compare values and show trends using sample data |
 | Graphic design | Logos, icons, illustrations, posters and typography |
 
 The Interface example below uses an overview screen and two user-named views.
