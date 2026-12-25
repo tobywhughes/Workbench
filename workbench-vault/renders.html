@@ -236,11 +236,11 @@
       match:/\b(diagrams?|flowcharts?|architecture|topology|dependencies|process map)\b/i },
     chart: { name:'Chart', views:'Metrics or datasets', layouts:['Columns','Line','Bars','Area'],
       match:/\b(charts?|graphs?|plots?|data visuali[sz]ation|dataviz)\b/i },
-    composition: { name:'Free composition', views:'Subjects or views', layouts:['Offset','Stacked','Centered','Asymmetric'],
-      match:/\b(composition|poster|print|flyer|typography|cover|banner)\b/i }
+    composition: { name:'Graphic design', views:'Subjects or views', layouts:['Offset','Stacked','Centered','Asymmetric'],
+      match:/\b(graphic design|composition|poster|print|flyer|typography|cover|banner)\b/i }
   }
 
-  // These sketches are examples within Free composition, not separate user choices.
+  // The brief determines which graphic design sketches to show.
   const examples = {
     logo: { layouts:['Radial','Folded','Orbit','Interlock'],
       match:/\b(logos?|icons?|logomark|wordmark|favicon|brand mark)\b/i },
