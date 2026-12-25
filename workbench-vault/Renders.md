@@ -11,12 +11,29 @@ Put **Renders** between Orchestrator and Terminal on an existing work item. Star
 ![[renders-brief.png]]
 
 1. Describe the work and choose **Prepare brief**. Check what the prototype used and change the suggested preview type if needed.
-2. Name the views you want to compare, or leave the field empty for one view based on the description. **Interface** shows wireframes. **Composition** shows arrangements of type and shapes.
+2. Name the views you want to compare, or leave the field empty for one view based on the description.
 3. Select a sketch. Keep its layout to try other colors, keep its palette to try other layouts, or request a fresh round. Open **Full size** on a refinement to compare it with its parent.
 4. Review the exact views and edit the implementation notes before approving. Explore an earlier round and check that the coordinator preview still shows the approved version.
 5. **New work item** clears this demo session after confirmation. Reloading also resets it.
 
-The example below uses a user-entered request for an overview screen and two user-named views. The same controls work with a different brief.
+## Preview types
+
+![[renders-types.png]]
+
+The prototype checks the request first and falls back to reference notes. A specific match like “app icon” takes priority over “app”. If nothing matches, it starts with Composition. The user can change the selection before generating or start another round with a different type. Each round keeps its original type.
+
+| Type | What to compare |
+| --- | --- |
+| Interface | Screens or states of a page |
+| Component | Variants of a single control or widget |
+| User flow | How someone moves through a task |
+| Diagram | Relationships between systems or steps |
+| Chart | Ways to present a metric. The sketches use sample data. |
+| Logo or icon | Silhouettes and marks |
+| Illustration | Framing and composition of a scene |
+| Composition | Arrangements of type and shapes |
+
+The Interface example below uses an overview screen and two user-named views.
 
 ![[renders-review.png]]
 

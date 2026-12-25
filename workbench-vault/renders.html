@@ -61,6 +61,18 @@
   .source small { color:var(--mint) }
   label select { margin-left:8px }
   .intro details[open] summary { margin-bottom:10px }
+  .intro.options { margin-top:clamp(0px,calc(50vh - 385px),65px); max-width:760px; gap:20px }
+  .options fieldset { border:0; padding:0; margin:0; min-width:0 }
+  .options legend { font-weight:550; padding:0; margin-bottom:8px }
+  .types { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px }
+  .types label { position:relative; cursor:pointer; display:grid; gap:5px; padding:5px 8px 10px;
+    background:var(--editor); border:1px solid var(--line); border-radius:10px; text-align:center; font-size:13px }
+  .types img { width:100%; height:72px; object-fit:contain }
+  .types input { position:absolute; right:8px; top:8px; margin:0; accent-color:var(--orchid); cursor:pointer }
+  .types label:hover { border-color:var(--edge) }
+  .types label:has(:checked) { box-shadow:inset 0 0 0 1px var(--orchid); border-color:var(--orchid); color:var(--orchid) }
+  .types label:has(:focus-visible) { outline:2px solid var(--mint); outline-offset:3px }
+  @media(max-width:650px) { .types { grid-template-columns:repeat(2,minmax(0,1fr)) } }
   #item { max-width:min(48vw,480px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   .views { max-width:100%; min-width:0 }
   .views button,dialog h2 { overflow-wrap:anywhere; min-width:0 }
@@ -213,20 +225,51 @@
       ${input.notes?'<small>Reference notes</small><p>'+text(input.notes)+'</p>':''}</div>`
   }
 
+  const types = {
+    interface: { name:'Interface', views:'Screens or states', layouts:['Split view','Card grid','Focus view','Side panel'],
+      match:/\b(app|website|dashboard|screens?|mobile|desktop|checkout|page|interface|ui|web|navigation|form)\b/i },
+    component: { name:'Component', views:'Variants or states', layouts:['Inline','Stacked','Compact','Expanded'],
+      match:/\b(components?|widgets?|buttons?|cards?|inputs?|modals?|dropdowns?|controls?|toggles?)\b/i },
+    flow: { name:'User flow', views:'Scenarios', layouts:['Sequence','Guided steps','Branching','Single page'],
+      match:/\b(user flows?|flows?|journeys?|onboarding|wizard|multi-step|walkthrough)\b/i },
+    diagram: { name:'Diagram', views:'Systems or processes', thumbnail:2, layouts:['Pipeline','Hub and spoke','Hierarchy','Cycle'],
+      match:/\b(diagrams?|flowcharts?|architecture|topology|dependencies|process map)\b/i },
+    chart: { name:'Chart', views:'Metrics or datasets', layouts:['Columns','Line','Bars','Area'],
+      match:/\b(charts?|graphs?|plots?|data visuali[sz]ation|dataviz)\b/i },
+    logo: { name:'Logo or icon', views:'Names or uses', layouts:['Radial','Folded','Orbit','Interlock'],
+      match:/\b(logos?|icons?|logomark|wordmark|app icon|favicon|brand mark)\b/i },
+    illustration: { name:'Illustration', views:'Subjects or scenes', layouts:['Ridgeline','Coast','Valley','Night sky'],
+      match:/\b(illustrations?|scenes?|landscape|concept art|drawing|artwork)\b/i },
+    composition: { name:'Composition', views:'Subjects or views', thumbnail:1, layouts:['Offset','Stacked','Centered','Asymmetric'],
+      match:/\b(composition|poster|print|flyer|typography|cover|banner)\b/i }
+  }
+
+  function suggestType(request, notes) {
+    // Prefer a specific deliverable ("app icon") over its medium ("app").
+    const priority = ['logo','diagram','chart','flow','component','illustration','composition','interface']
+    const match = value => priority.find(key => types[key].match.test(value))
+    return match(request) || match(notes) || 'composition'
+  }
+
   function prepare() {
     tab('renders')
     const request = original || draft.trim()
     const input = brief || {request, notes:notes.trim()}
-    // The demo can suggest a preview type from a literal term. It has no project discovery.
-    const ui = /\b(app|website|dashboard|screens?|mobile|desktop|checkout|page|interface|ui|web|navigation|form)\b/i
-    const match = ui.test(request) || ui.test(input.notes)
+    const selected = input.kind || suggestType(request,input.notes)
     main.innerHTML = `
-      <section class="intro stack">
+      <section class="intro options stack">
         <h1>Render options</h1>
         ${sources(input)}
-        <label>Preview type
-          <select id="kind"><option value="composition">Composition</option><option value="interface">Interface</option></select>
-        </label>
+        <fieldset>
+          <legend>Preview type</legend>
+          <div class="types">${Object.entries(types).map(([kind,type]) => `
+            <label>
+              <input type="radio" name="kind" value="${kind}" ${kind===selected?'checked':''}>
+              <img alt="" src="${sketch({kind,layout:type.thumbnail ?? 0},'',true)}">
+              ${type.name}
+            </label>`).join('')}
+          </div>
+        </fieldset>
         <label><span id="view-label"></span> (optional)
           <textarea id="views" rows="2" maxlength="500" placeholder="One per line"></textarea>
         </label>
@@ -235,12 +278,11 @@
           <button class="primary end" id="generate">${current?'Start new round':'Generate 4 previews'} →</button>
         </div>
       </section>`
-    const kind = $('#kind')
-    kind.value = input.kind || (match?'interface':'composition')
+    const kind = () => $('input[name="kind"]:checked').value
     const updateLabel = () => {
-      $('#view-label').textContent = kind.value==='interface' ? 'Screens or states' : 'Subjects or views'
+      $('#view-label').textContent = types[kind()].views
     }
-    kind.onchange = updateLabel
+    $('.types').onchange = updateLabel
     updateLabel()
     $('#views').value = input.labels || ''
     $('#cancel').onclick = () => current ? review() : start()
@@ -252,11 +294,11 @@
         const title = Array.from(request.split('\n')[0].trim())
         views.push(title.length>60 ? title.slice(0,59).join('')+'…' : title.join(''))
       }
-      brief = {request, notes:input.notes, kind:kind.value, labels, views}
+      brief = {request, notes:input.notes, kind:kind(), labels, views}
       generate()
     }
   }
-  // These are local layout studies. All visible subject matter comes from the brief.
+  // Schematic examples only. Never imply the sample values came from a project.
   const palettes = [
     ['Cobalt', '#ecf0ff', '#1a285b', '#445ee8', '#a7baff'],
     ['Juniper', '#123a38', '#ebf8eb', '#bbee87', '#348779'],
@@ -265,17 +307,17 @@
     ['Lagoon', '#e4f6f8', '#12334b', '#086690', '#73ccce'],
     ['Ember', '#40222b', '#ffefe3', '#ffab75', '#b65258']
   ]
-  const layouts = {
-    interface: ['Split view','Card grid','Focus view','Side panel'],
-    composition: ['Offset','Stacked','Centered','Asymmetric']
-  }
-  function sketch(choice,view) {
+  function sketch(choice,view,thumbnail=false) {
     const {kind,layout,palette} = choice
-    const [,paper,ink,accent,tint] = palettes[palette]
+    const [,paper,ink,accent,tint] = thumbnail
+      ? ['', '#2d2940','#e4dfe6','#d1aef6','#71618e'] : palettes[palette]
     const rect = (x,y,w,h,color,r=10,opacity=1) =>
       `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${color}" rx="${r}" opacity="${opacity}"/>`
     const disk = (x,y,r,color) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`
+    const shape = (d,color) => `<path d="${d}" fill="${color}"/>`
+    const stroke = (d,color,width=8) => `<path d="${d}" stroke="${color}" stroke-width="${width}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
     const caption = (x,y,size,limit,center=false) => {
+      if(!view) return ''
       const chars = Array.from(view)
       const title = chars.length > limit ? chars.slice(0,limit-1).join('')+'…' : view
       const width = size * limit * .56
@@ -313,6 +355,118 @@
         for(let i=0;i<5;i++) art += disk(47,130+i*56,8,ink)+rect(68,125+i*56,95-i*6,10,ink,5,.55)
         art += caption(257,147,31,26)+rows(257,202,489,4)+action(634,409)
       }
+    } else if(kind==='component') {
+      const card = (x,y,w,h) => rect(x,y+8,w,h,ink,24,.08)+rect(x,y,w,h,tint,24,.23)
+      const toggle = (x,y) => rect(x,y,102,55,accent,28)+disk(x+74,y+27,20,paper)
+      if(layout===0) {
+        art += card(70,143,652,194)+rect(103,197,86,86,tint,20)+disk(146,240,22,accent)
+        art += caption(217,232,32,17)+lines(217,251,240)+toggle(574,212)
+      } else if(layout===1) {
+        art += card(186,55,420,370)+disk(396,139,42,accent)+caption(396,236,32,18,true)
+        art += rect(274,266,244,9,ink,5,.25)+toggle(345,318)
+      } else if(layout===2) {
+        art += card(84,182,624,116)+caption(118,251,32,22)+toggle(568,213)
+      } else {
+        art += card(100,68,592,344)+caption(140,149,35,19)+toggle(552,106)
+        art += lines(140,190,307)+rect(140,260,510,2,ink,0,.12)
+        art += rect(140,326,510,10,tint)+rect(140,326,318,10,accent)+disk(458,331,17,accent)
+      }
+    } else if(kind==='flow') {
+      art += caption(396,64,32,33,true)
+      const screen = (x,y,scale,step) => `<g transform="translate(${x} ${y}) scale(${scale})">`+
+        rect(0,0,160,246,tint,18,.35)+rect(16,18,128,58,step===2?accent:tint,8)+
+        rect(16,94,83,12,ink,6,.8)+lines(16,124,113)+rect(16,195,128,29,accent,12)+'</g>'
+      const arrow = (x,y) => stroke(`M${x} ${y}h57m-19 -19l19 19-19 19`,ink,7)
+      if(layout===0) {
+        for(let i=0;i<3;i++) art += screen(45+i*268,130,1.04,i)
+        art += arrow(232,257)+arrow(500,257)
+      } else if(layout===1) {
+        art += rect(94,96,604,332,ink,22,.06)+stroke('M202 157H590',tint)
+        for(let i=0;i<3;i++) art += disk(202+i*194,157,20,i<2?accent:tint)
+        art += lines(175,240,350)+lines(175,300,252)+action(505,360)
+      } else if(layout===2) {
+        art += screen(114,124,1.07,0)+stroke('M316 255H410V160H510M410 255V356H510',ink)
+        art += disk(410,255,16,accent)+screen(545,72,.7,1)+screen(545,269,.7,2)
+      } else {
+        art += stroke('M165 148V386',tint)
+        for(let i=0;i<3;i++) {
+          const y=148+i*117
+          art += disk(165,y,24,i===2?tint:accent)+rect(227,y-43,419,86,tint,14,.25)+lines(253,y-14,225)
+        }
+        art += action(504,369)
+      }
+    } else if(kind==='diagram') {
+      art += caption(396,61,32,33,true)
+      const node = (x,y,primary=false) => rect(x-70,y-39,140,78,primary?accent:tint,16)+
+        rect(x-36,y-5,72,10,paper,5,.85)
+      if(layout===0) {
+        art += stroke('M102 245H690',ink,9)
+        for(let i=0;i<4;i++) art += node(102+i*196,245,i===1)
+        for(let i=0;i<3;i++) art += stroke(`M${193+i*196} 231l14 14-14 14`,ink,7)
+      } else if(layout===1) {
+        for(const [x,y] of [[143,145],[649,145],[143,366],[649,366]]) {
+          art += stroke(`M396 256L${x} ${y}`,ink)+node(x,y)
+        }
+        art += disk(396,256,72,accent)+disk(396,256,29,paper)
+      } else if(layout===2) {
+        art += stroke('M396 156V360M144 360V256H648V360',ink)+node(396,144,true)
+        for(const x of [144,396,648]) art += node(x,370)
+      } else {
+        art += stroke('M396 124C677 124 677 394 396 394S115 124 396 124',ink)
+        art += node(396,124,true)+node(606,259)+node(396,394)+node(186,259)
+      }
+    } else if(kind==='chart') {
+      art += caption(60,73,34,25)
+      if(!thumbnail) art += `<text x="730" y="72" text-anchor="end" font-size="21" font-family="Segoe UI,sans-serif" fill="${ink}">Sample data</text>`
+      const values = [105,190,150,235,165,211,287]
+      if(layout===2) {
+        values.forEach((v,i) => { art += rect(60,117+i*46,v*2.32,28,i===6?accent:tint,6) })
+      } else {
+        for(let y=127;y<=427;y+=75) art += rect(60,y,672,2,ink,0,.15)
+        if(layout===0) {
+          values.forEach((v,i) => { art += rect(67+i*96,427-v,79,v,i===6?accent:tint,8) })
+        } else {
+          const points = values.map((v,i)=>[60+i*112,427-v])
+          const line = 'M'+points.join('L')
+          if(layout===3) art += shape(line+'V427H60Z',tint)
+          art += stroke(line,accent,11)
+          if(layout===1) for(const [x,y] of points) art += disk(x,y,14,accent)+disk(x,y,6,paper)
+        }
+      }
+    } else if(kind==='logo') {
+      const cy = thumbnail?240:202
+      art += `<g transform="translate(396 ${cy})">`
+      if(layout===0) {
+        for(let i=0;i<8;i++) art += `<g transform="rotate(${i*45})">`+
+          shape('M0 -32Q-75 -86 0 -152Q75 -86 0 -32Z',i%2?accent:tint)+'</g>'
+      } else if(layout===1) {
+        art += shape('M-153 -59L0 -141 153 -59 0 22Z',accent)+shape('M-153 -40L-10 37V153L-153 76Z',tint)
+        art += shape('M153 -40L10 37V153L153 76Z',ink)
+      } else if(layout===2) {
+        art += disk(0,0,90,accent)+stroke('M-82 -47C-315 142 85 46 148 -43Q196 -109 76 -68',ink,23)+disk(132,-119,24,tint)
+      } else {
+        art += stroke('M-3 54L-37 88A77 77 0 0 1 -146 -21L-72 -95A77 77 0 0 1 37 -95',tint,46)
+        art += stroke('M3 -54L37 -88A77 77 0 0 1 146 21L72 95A77 77 0 0 1 -37 95',accent,46)
+        art += stroke('M-43 43L43 -43',ink,36)
+      }
+      art += '</g>'+caption(396,432,39,26,true)
+    } else if(kind==='illustration') {
+      art += caption(396,65,32,33,true)
+      if(layout===0) {
+        art += disk(552,220,104,accent)+shape('M0 358L244 125 500 377 659 212 792 328V480H0Z',tint)
+        art += shape('M0 398L151 309 302 397 460 246 792 445V480H0Z',ink)
+      } else if(layout===1) {
+        art += disk(396,240,121,accent)+rect(0,250,792,230,tint,0)
+        for(let i=0;i<7;i++) art += rect(294+i*10,266+i*24,204-i*20,10,paper)
+        art += shape('M0 187L164 248 227 366 359 480H0Z',ink)
+      } else if(layout===2) {
+        art += disk(264,185,69,accent)+shape('M0 220Q320 452 792 127V480H0Z',tint)
+        art += shape('M0 144Q213 345 792 436V480H0Z',ink)+shape('M0 465Q333 402 792 231V480H0Z',accent)
+      } else {
+        art += disk(423,209,102,ink)+disk(469,172,94,paper)
+        for(const [x,y] of [[127,192],[247,118],[567,271],[655,141]]) art += shape(`M${x} ${y-24}l6 18 18 6-18 6-6 18-6-18-18-6 18-6Z`,accent)
+        art += shape('M0 385Q291 215 792 432V480H0Z',tint)+shape('M0 480Q413 422 792 254V480Z',ink)
+      }
     } else {
       if(layout===0) {
         art += disk(678,162,280,tint)+disk(631,336,184,accent)+disk(574,225,48,paper)
@@ -342,8 +496,9 @@
       const palette = !parent ? (i+(number-1)*2)%palettes.length :
         varyLayout ? parent.palette : (parent.palette+1+i)%palettes.length
       const name = palettes[palette][0]
-      const title = parent && !varyLayout ? name : layouts[input.kind][layout]
-      const detail = parent && !varyLayout ? layouts[input.kind][layout] : name
+      const direction = types[input.kind].layouts[layout]
+      const title = parent && !varyLayout ? name : direction
+      const detail = parent && !varyLayout ? direction : name
       return {kind:input.kind, layout, palette, round:number, title, detail, feedback:''}
     })
     current = {number, parent, guidance, input, choices, choice:choices[0]}
@@ -474,8 +629,8 @@
         <div class="row"><button id="cancel">Back to renders</button><button class="end primary" id="confirm">${approved?'Replace approval':'Approve render'} ✓</button></div>
       </section>`
     proof(choice)
-    $('#notes').value = choice.notes ?? 'Use the '+layouts[choice.kind][choice.layout].toLowerCase()+
-      ' layout and '+palettes[choice.palette][0]+' palette.'
+    $('#notes').value = choice.notes ?? types[choice.kind].name+' · '+types[choice.kind].layouts[choice.layout]+
+      ' · '+palettes[choice.palette][0]
     $('#notes').oninput = e => { choice.notes = e.target.value }
     $('#cancel').onclick = () => review()
     $('#confirm').onclick = () => {
