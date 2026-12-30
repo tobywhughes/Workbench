@@ -2,7 +2,9 @@
 
 [[Work item design]] · [[Roadmap]]
 
-Open **Renders** between Orchestrator and Terminal on an existing work item. Select a Pi model under **Settings → Orchestrator**. The item supplies the subject. The tab starts with its description and accepts pasted project context. No worktree is required.
+Open **Renders** between Orchestrator and Terminal on an existing work item. The item supplies the subject. The tab starts with its description and accepts pasted project context. No worktree is required.
+
+**Settings → Renders** selects a Pi provider and model for brief preparation, previews and feedback. The default **Use orchestrator model** follows the orchestrator. Choose a separate model here to keep repository discovery offline. Each round records the model that generated it.
 
 **Prepare brief** sends the edited request and reference notes to the selected model. It suggests a render type and can ask one question. Answer in **Design notes**. Generation uses that brief to draw four SVG previews. Feedback includes the selected SVG so the model can decide whether to refine it. A blank submission uses the latest generated brief alone. No checkout contents are collected.
 

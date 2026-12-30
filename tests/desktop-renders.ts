@@ -43,9 +43,21 @@ try {
   assert.ok(await button('Prepare brief').isDisabled())
   await button('Choose a model in Settings').click()
   await page.getByRole('combobox', { name: 'Provider' }).selectOption(model.provider)
-  await page.getByRole('combobox', { name: 'Orchestrator model' }).selectOption(model.modelId)
+  await page.getByRole('combobox', { name: 'Render model' }).selectOption(model.modelId)
   await button('Save').click()
   await page.getByText('Saved for all work items').waitFor()
+  assert.equal(wb('model').model, null)
+  assert.deepEqual(wb('render-model').model, model)
+  await snap('settings')
+  const settings = page.getByRole('dialog')
+  await settings.getByRole('button', { name: 'Orchestrator', exact: true }).click()
+  await settings.getByText('Local matching enabled').waitFor()
+  await settings.getByRole('button', { name: 'Renders', exact: true }).click()
+  await settings.getByText('Saved for all work items').waitFor()
+  assert.equal(
+    await settings.getByRole('combobox', { name: 'Render model' }).inputValue(),
+    model.modelId,
+  )
   await button('Close').click()
   await page.getByText(model.provider + ' / ' + model.modelId).waitFor()
   await snap('brief')

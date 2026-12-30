@@ -557,7 +557,7 @@ export function App() {
             <Settings
               herdr={herdr}
               catalog={catalog}
-              initialTab={tab === 'renders' ? 'Orchestrator' : 'Providers'}
+              initialTab={tab === 'renders' ? 'Renders' : 'Providers'}
             />
           ) : (
             <>

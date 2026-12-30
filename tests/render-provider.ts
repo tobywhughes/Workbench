@@ -56,12 +56,13 @@ export function previews(refine = false) {
   }
 }
 
-export async function renderProvider(dir: string) {
+export async function renderProvider(dir: string, onRequest?: (count: number) => void) {
   const calls: string[] = []
   const server = createServer(async (req, res) => {
     let body = ''
     for await (const piece of req) body += piece
     calls.push(body)
+    onRequest?.(calls.length)
     const payload = JSON.parse(JSON.parse(body).messages.at(-1).content)
     const reply =
       payload.type === 'prepare'
@@ -97,7 +98,7 @@ export async function renderProvider(dir: string) {
           baseUrl: 'http://127.0.0.1:' + address.port + '/v1',
           api: 'openai-completions',
           apiKey: 'fixture-key',
-          models: [{ id: model.modelId }],
+          models: [{ id: model.modelId }, { id: 'discovery' }],
         },
       },
     }),

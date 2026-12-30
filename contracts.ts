@@ -20,6 +20,7 @@ export type Inspection = {
   contentMatches?: string[] | null
 }
 export type ModelChoice = { provider: string; modelId: string }
+export type ModelScope = 'orchestrator' | 'renders'
 export type AuthMethod = 'oauth' | 'api_key'
 export type Provider = {
   id: string
@@ -52,6 +53,7 @@ export type ProviderWorkerEvent =
   | { type: 'browser'; url: string; code?: string }
 export type ModelCatalog = {
   model: ModelChoice | null
+  renderModel: ModelChoice | null
   models: (ModelChoice & { name: string })[]
   warning: string | null
 }
@@ -128,6 +130,7 @@ export type CliResults = {
   repos: Repo[]
   models: ModelCatalog
   model: { model: ModelChoice | null }
+  'render-model': { model: ModelChoice | null }
   activity: ActivityEntry[]
   inspect: Inspection
   attach: Item
@@ -143,7 +146,7 @@ export type WorkbenchApi = {
   activity(id: string): Promise<ActivityEntry[]>
   onActivity(callback: (id: string, entry: ActivityEntry) => void): () => void
   models(): Promise<ModelCatalog>
-  setModel(model: ModelChoice | null): Promise<{ model: ModelChoice | null }>
+  setModel(model: ModelChoice | null, scope: ModelScope): Promise<{ model: ModelChoice | null }>
   snapshot(): Promise<Snapshot>
   renders(id: string): Promise<RenderState>
   render(id: string, request: RenderRequest): Promise<RenderState>

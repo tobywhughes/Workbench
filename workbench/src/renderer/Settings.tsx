@@ -2,6 +2,7 @@ import { useState } from 'react'
 import {
   ArrowRight,
   FolderGit2,
+  Image,
   Layers,
   Palette,
   Settings2,
@@ -16,6 +17,7 @@ const tabs = [
   ['General', Settings2],
   ['Providers', Layers],
   ['Orchestrator', Workflow],
+  ['Renders', Image],
   ['Terminal', SquareTerminal],
 ] as const
 
@@ -74,7 +76,8 @@ export function Settings({
               </div>
             </div>
           )}
-          {tab === 'Orchestrator' && <ModelSettings />}
+          {tab === 'Orchestrator' && <ModelSettings scope="orchestrator" />}
+          {tab === 'Renders' && <ModelSettings scope="renders" />}
         </div>
       )}
     </div>

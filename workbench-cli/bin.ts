@@ -13,8 +13,9 @@ const usage = `workbench <command> [arguments]    (JSON output except help and s
   context ID                         Read coordinator context and approved artwork
   register PATH ["keywords"]         Register a local Git repo or update its hints
   repos                              List registered repositories
-  models                             List available Pi orchestrator models
-  model [PROVIDER MODEL_ID | local]  Show or change the Workbench model
+  models                             List available Pi models and selections
+  model [PROVIDER MODEL_ID | local]  Show or change the orchestrator model
+  render-model [PROVIDER MODEL_ID | inherit]  Set a render model or follow the orchestrator
   suggest ID                         Run or resume repository discovery
   activity ID                        Show recent orchestrator events
   attach ID REPO_ID [REPO_ID ...]    Create selected Git worktrees from HEAD
@@ -54,19 +55,27 @@ async function main([command, arg, ...rest]: string[]) {
     case 'repos':
       return store.repos()
     case 'models':
+    case 'render-model':
     case 'model': {
-      if (command === 'model' && arg === undefined) return store.settings()
-      if (command === 'model' && arg === 'local' && !rest.length) return store.setModel(null)
+      const scope = command === 'render-model' ? 'renders' : 'orchestrator'
+      if (command !== 'models' && arg === undefined) return store.settings(scope)
+      if (
+        !rest.length &&
+        ((command === 'model' && arg === 'local') ||
+          (command === 'render-model' && arg === 'inherit'))
+      )
+        return store.setModel(null, scope)
       const { modelCatalog } = await import('workbench-durable')
       const catalog = await modelCatalog()
-      if (command === 'models') return { ...store.settings(), ...catalog }
+      if (command === 'models')
+        return { ...store.settings(), renderModel: store.settings('renders').model, ...catalog }
       if (
         rest.length !== 1 ||
         !catalog.models.some((m) => m.provider === arg && m.modelId === rest[0])
       ) {
         throw Error('Unavailable Pi model. Run workbench models to see available choices.')
       }
-      return store.setModel({ provider: arg, modelId: rest[0] })
+      return store.setModel({ provider: arg, modelId: rest[0] }, scope)
     }
     case 'register':
       return store.register(arg, rest.join(' '))

@@ -18,7 +18,7 @@ export function load(id: string): RenderState {
   const state = saved
     ? JSON.parse(String(saved.state))
     : { revision: 0, prepared: null, rounds: [], approval: null }
-  return { ...state, ...settings() }
+  return { ...state, model: settings('renders').model ?? settings().model }
 }
 const pathFor = (id: string, option: string) => join(home, 'renders', id, option + '.svg')
 const digest = (svg: string) => createHash('sha256').update(svg).digest('hex')
@@ -92,12 +92,6 @@ function check(id: string, request: RenderRequest) {
   const state = load(id)
   if (state.revision !== request?.revision)
     throw Error('Render history changed. Refresh and try again.')
-  if (
-    'model' in request &&
-    (request.model?.provider !== state.model?.provider ||
-      request.model?.modelId !== state.model?.modelId)
-  )
-    throw Error('The orchestrator model changed. Refresh before continuing.')
   return state
 }
 
@@ -119,7 +113,9 @@ async function update(dir: string, id: string, state: RenderState, action: Rende
   }
   const model = state.model
   if (!model || !action.model)
-    throw Error('Choose a Pi model in Settings → Orchestrator to create renders.')
+    throw Error('Choose a Pi model in Settings → Renders to create renders.')
+  if (action.model.provider !== model.provider || action.model.modelId !== model.modelId)
+    throw Error('The render model changed. Refresh before continuing.')
   const { runRender } = await import('workbench-durable/renders')
   if (action.type === 'prepare') {
     const request = field(action.request, 8000, true)
@@ -186,7 +182,8 @@ export async function apply(id: string, request: RenderRequest) {
     await update(dir, id, state, request)
     db.exec('BEGIN IMMEDIATE')
     try {
-      check(id, request)
+      // A new preference applies to future requests. Keep this round's actual model.
+      state.model = check(id, request).model
       state.revision++
       db.prepare('INSERT OR REPLACE INTO renders(item,state) VALUES(?,?)').run(
         id,

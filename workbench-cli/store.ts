@@ -1,4 +1,4 @@
-import type { ActivityEntry, Item, Log, ModelChoice, Repo, Tree } from '../contracts.ts'
+import type { ActivityEntry, Item, Log, ModelChoice, ModelScope, Repo, Tree } from '../contracts.ts'
 import { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
@@ -11,6 +11,9 @@ mkdirSync(home, { recursive: true, mode: 0o700 })
 export const db = new DatabaseSync(join(home, 'workbench.sqlite'), { timeout: 5000 })
 db.exec(`
   CREATE TABLE IF NOT EXISTS orchestrator (
+    singleton INTEGER PRIMARY KEY CHECK(singleton=1), provider TEXT NOT NULL, modelId TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS render_model (
     singleton INTEGER PRIMARY KEY CHECK(singleton=1), provider TEXT NOT NULL, modelId TEXT NOT NULL
   );
   CREATE TABLE IF NOT EXISTS repos (
@@ -67,21 +70,24 @@ export function record(id: string, kind: string, text: string) {
   return entry as ActivityEntry
 }
 
-export function settings() {
-  const model = db.prepare('SELECT provider, modelId FROM orchestrator').get() as
+const modelTable = (scope: ModelScope) => (scope === 'renders' ? 'render_model' : 'orchestrator')
+
+export function settings(scope: ModelScope = 'orchestrator') {
+  const model = db.prepare(`SELECT provider, modelId FROM ${modelTable(scope)}`).get() as
     | ModelChoice
     | undefined
   return { model: model ?? null }
 }
 
-export function setModel(model: ModelChoice | null) {
+export function setModel(model: ModelChoice | null, scope: ModelScope) {
+  const table = modelTable(scope)
   if (model)
-    db.prepare('INSERT OR REPLACE INTO orchestrator VALUES (1, ?, ?)').run(
+    db.prepare(`INSERT OR REPLACE INTO ${table} VALUES (1, ?, ?)`).run(
       model.provider,
       model.modelId,
     )
-  else db.exec('DELETE FROM orchestrator')
-  return settings()
+  else db.exec(`DELETE FROM ${table}`)
+  return settings(scope)
 }
 
 const git = (cwd: string, ...args: string[]) =>

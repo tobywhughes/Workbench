@@ -41,7 +41,11 @@ The CLI shares the same setting. Use `workbench models` to list available choice
 
 ![Workbench comparing four line graphs from the desktop test provider with round history in the right pane](docs/renders.png)
 
-Open **Renders** on an existing item. No checkout is required. Select a Pi model in **Settings → Orchestrator** before preparing a brief. Opening the tab reads local history without contacting a model.
+Open **Renders** on an existing item. No checkout is required. Opening the tab reads local history without contacting a model.
+
+In **Settings → Renders**, choose a provider and model for briefs and previews across all work items. The default **Use orchestrator model** follows the selection under **Settings → Orchestrator**. If you prefer local repository matching, choose a separate render model. Existing rounds keep their original model details.
+
+Use `workbench render-model PROVIDER MODEL_ID` to save a selection from the CLI and `workbench render-model inherit` to follow the orchestrator again. `workbench render-model` returns the saved override or `null` when inherited.
 
 1. Edit the description for this design and optionally paste reference notes. **Prepare brief** sends these fields to the selected provider. Review the suggested render type and answer any question in **Design notes**.
 2. **Generate 4 previews** sends the brief and notes to the provider. Workbench draws four 1200 × 720 SVGs from the model’s drawing commands. Choose a model that can return long JSON responses.

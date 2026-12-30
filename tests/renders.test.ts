@@ -38,7 +38,10 @@ test('drawing commands cannot inject markup, scripts or external resources', () 
 test('model-driven render history and coordinator approval are isolated and durable', async (t) => {
   const { env, dir, wb } = fixture()
   t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 6 }))
-  const { calls, model, close } = await renderProvider(env.PI_CODING_AGENT_DIR)
+  const { calls, model, close } = await renderProvider(env.PI_CODING_AGENT_DIR, (count) => {
+    // Revert the preference while the final round is still at the provider.
+    if (count === 4) wb('render-model', 'inherit')
+  })
   t.after(() => {
     close()
   })
@@ -67,13 +70,20 @@ test('model-driven render history and coordinator approval are isolated and dura
     return JSON.parse(output)
   }
   assert.equal(wb('context', item.id).approvedRender, null)
-  wb('model', model.provider, model.modelId)
+  const discovery = { provider: model.provider, modelId: 'discovery' }
+  wb('model', discovery.provider, discovery.modelId)
+  assert.equal(wb('render-model').model, null)
+  assert.deepEqual(wb('renders', item.id).model, discovery)
+  assert.deepEqual(wb('render-model', model.provider, model.modelId).model, model)
+  assert.deepEqual(wb('model').model, discovery)
+  assert.deepEqual(wb('renders', item.id).model, model)
   const prepare: RenderAction = {
     type: 'prepare',
     request: item.description,
     reference: 'private reference',
     model,
   }
+  await assert.rejects(run({ ...prepare, model: discovery }, 0), /render model changed/)
   const prepared = await run(prepare, 0)
   assert.equal(prepared.prepared?.question, 'Which time interval?')
   const brief = { ...prepared.prepared!, notes: 'Private design notes' }
@@ -98,6 +108,12 @@ test('model-driven render history and coordinator approval are isolated and dura
   assert.equal(third.rounds[2].parent, null)
   assert.deepEqual(wb('context', item.id), context)
   assert.equal(calls.length, 4)
+  assert.ok(calls.every((body) => JSON.parse(body).model === model.modelId))
+  assert.equal(wb('render-model').model, null)
+  assert.deepEqual(third.model, discovery)
+  assert.deepEqual(third.rounds[2].model, model)
+  assert.deepEqual(wb('renders', item.id).model, discovery)
+  assert.deepEqual(wb('renders', item.id).rounds[0].model, model)
   assert.ok(calls.every((c) => !c.includes('Use this exact label') && !c.includes('Another item')))
   assert.equal(wb('context', other.id).approvedRender, null)
   wb('archive', item.id)

@@ -23,11 +23,13 @@ export function registerIpc() {
   handle('context', (_, id) => wb('context', id))
   ipcMain.on('providers', ({ sender }, request) => handleProviderRequest(sender, request))
   handle('models', () => wb('models'))
-  handle('setModel', (_, model) => {
-    if (model === null) return wb('model', 'local')
+  handle('setModel', (_, model, scope) => {
+    if (scope !== 'orchestrator' && scope !== 'renders') throw Error('Invalid model scope')
+    const command = scope === 'renders' ? 'render-model' : 'model'
+    if (model === null) return wb(command, scope === 'renders' ? 'inherit' : 'local')
     if (typeof model?.provider !== 'string' || typeof model.modelId !== 'string')
       throw Error('Invalid model')
-    return wb('model', model.provider, model.modelId)
+    return wb(command, model.provider, model.modelId)
   })
   handle('register', async (event) => {
     const parent = BrowserWindow.fromWebContents(event.sender)

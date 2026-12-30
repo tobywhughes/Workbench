@@ -130,7 +130,7 @@ async function invoke({ model, ...payload }: Job) {
   const selected = runtime
     .getAvailableSnapshot()
     .find((m) => m.provider === model.provider && m.id === model.modelId)
-  if (!selected) throw Error('Model unavailable. Check Providers and Orchestrator in Settings.')
+  if (!selected) throw Error('Model unavailable. Check Providers and Renders in Settings.')
   const response = await runtime
     .completeSimple(
       selected,

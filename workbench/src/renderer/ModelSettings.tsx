@@ -1,8 +1,10 @@
-import type { ModelCatalog } from '../../../contracts.ts'
+import type { ModelCatalog, ModelScope } from '../../../contracts.ts'
 import { useEffect, useState } from 'react'
 import { Check, RefreshCw } from 'lucide-react'
 
-export function ModelSettings() {
+export function ModelSettings({ scope }: { scope: ModelScope }) {
+  const renders = scope === 'renders'
+  const key = renders ? 'renderModel' : 'model'
   const [catalog, setCatalog] = useState<ModelCatalog>()
   const [provider, setProvider] = useState('')
   const [id, setId] = useState('')
@@ -17,8 +19,8 @@ export function ModelSettings() {
       .then((data) => {
         if (!active) return
         setCatalog(data)
-        setProvider(data.model?.provider ?? '')
-        setId(data.model?.modelId ?? '')
+        setProvider(data[key]?.provider ?? '')
+        setId(data[key]?.modelId ?? '')
       })
       .catch(() => {
         if (active) setError('Could not load providers. Check your Pi configuration and refresh.')
@@ -29,7 +31,7 @@ export function ModelSettings() {
     return () => {
       active = false
     }
-  }, [busy])
+  }, [busy, key])
 
   function refresh() {
     setBusy('loading')
@@ -39,16 +41,31 @@ export function ModelSettings() {
   const providers = [...new Set(catalog?.models.map((m) => m.provider))].sort()
   const models = catalog?.models.filter((m) => m.provider === provider) ?? []
   const unavailable = !!provider && !!id && !models.some((m) => m.modelId === id)
-  const changed =
-    provider !== (catalog?.model?.provider ?? '') || id !== (catalog?.model?.modelId ?? '')
+  const saved = catalog?.[key]
+  const changed = provider !== (saved?.provider ?? '') || id !== (saved?.modelId ?? '')
+  const inherited = renders && !provider
+
+  function status() {
+    if (busy === 'loading') return 'Loading Pi providers…'
+    if (changed) return 'Applies on the next request'
+    if (!catalog) return ''
+    if (saved) return 'Saved for all work items'
+    if (!renders) return 'Local matching enabled'
+    return catalog.model
+      ? `${catalog.model.provider} / ${catalog.model.modelId}`
+      : 'No model selected'
+  }
 
   async function save() {
     if (!catalog) return
     setBusy('saving')
     setError('')
     try {
-      const { model } = await window.workbench.setModel(provider ? { provider, modelId: id } : null)
-      setCatalog({ ...catalog, model })
+      const { model } = await window.workbench.setModel(
+        provider ? { provider, modelId: id } : null,
+        scope,
+      )
+      setCatalog({ ...catalog, [key]: model })
     } catch {
       setError('Could not save this selection. Refresh providers and try again.')
     } finally {
@@ -59,7 +76,7 @@ export function ModelSettings() {
   return (
     <section className="model-settings">
       <div className="row">
-        <strong className="grow">Repository discovery and renders</strong>
+        <strong className="grow">{renders ? 'Briefs and previews' : 'Repository discovery'}</strong>
         <button title="Refresh Pi providers" disabled={!!busy} onClick={refresh}>
           <RefreshCw className={busy === 'loading' ? 'spin' : ''} />
         </button>
@@ -77,7 +94,7 @@ export function ModelSettings() {
                 setError('')
               }}
             >
-              <option value="">Local matching</option>
+              <option value="">{renders ? 'Use orchestrator model' : 'Local matching'}</option>
               {provider && !providers.includes(provider) && <option disabled>{provider}</option>}
               {providers.map((p) => (
                 <option key={p}>{p}</option>
@@ -86,7 +103,7 @@ export function ModelSettings() {
           </label>
           {provider && (
             <label>
-              Orchestrator model
+              {renders ? 'Render model' : 'Orchestrator model'}
               <select disabled={!!busy} value={id} onChange={(e) => setId(e.target.value)}>
                 <option value="" disabled>
                   Choose a model
@@ -100,26 +117,32 @@ export function ModelSettings() {
               </select>
             </label>
           )}
-          <small>
-            {provider
-              ? 'Discovery shares the description, repository names, hints and matching filenames. Render requests share your brief, reference notes, feedback and selected preview.'
-              : 'Match repositories offline. Choose a Pi model to generate renders.'}
-          </small>
+          {renders ? (
+            <small>
+              {inherited && !catalog.model
+                ? 'The orchestrator uses local matching. Choose a provider to generate renders.'
+                : 'Render requests share your brief, reference notes, feedback and selected preview.'}
+            </small>
+          ) : (
+            <small>
+              {provider
+                ? 'Discovery shares the description, repository names, hints and matching filenames.'
+                : 'Match repositories offline.'}
+            </small>
+          )}
           {catalog.warning && <small>{catalog.warning}</small>}
           {(!providers.length || unavailable) && (
-            <small>Add a connection in Providers or use local matching.</small>
+            <small>
+              {renders
+                ? 'Add a connection in Providers or choose another model.'
+                : 'Add a connection in Providers or use local matching.'}
+            </small>
           )}
         </>
       )}
       {error && <small role="alert">{error}</small>}
       <div className="row">
-        <output>
-          {busy === 'loading'
-            ? 'Loading Pi providers…'
-            : changed
-              ? 'Applies on the next request'
-              : catalog && (catalog.model ? 'Saved for all work items' : 'Local matching enabled')}
-        </output>
+        <output>{status()}</output>
         <button
           className="primary"
           disabled={!!busy || !changed || unavailable || (!!provider && !id)}
