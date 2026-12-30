@@ -41,6 +41,22 @@
   nav [aria-pressed=true] { color:var(--orchid); box-shadow:inset 0 -2px }
   nav svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round }
   #status { font-size:12px; color:var(--mint) }
+  #steps { display:flex; align-items:center; max-width:720px; margin:16px auto 0; padding:0 14px; gap:8px }
+  #steps button { border:0; padding:6px 9px; white-space:nowrap; color:var(--text) }
+  #steps button:disabled { opacity:1; color:var(--muted) }
+  #steps button[aria-current] { color:var(--orchid); font-weight:600 }
+  #steps button:enabled:hover { color:var(--orchid); text-decoration:underline; text-underline-offset:3px }
+  #steps span { display:grid; place-items:center; width:22px; height:22px; border-radius:50%;
+    font-size:12px; font-weight:600; color:var(--muted); border:1px solid var(--edge) }
+  #steps [aria-current] span { color:var(--base); background:var(--orchid); border-color:transparent }
+  #steps .done span { color:var(--mint); border-color:currentColor }
+  #steps i { flex:1; height:1px; background:var(--edge) }
+  #steps .done + i { background:var(--mint) }
+  @media(max-width:610px) {
+    #steps { gap:2px; padding-inline:6px; align-items:flex-start }
+    #steps button { flex-direction:column; gap:4px; font-size:12px; padding-inline:3px }
+    #steps i { margin-top:17px }
+  }
   main { max-width:1370px; padding:24px 32px; margin:auto }
   h1 { font-size:26px; font-weight:600; letter-spacing:-.8px; color:#f8e6d8 }
   h2 { font-size:17px; letter-spacing:-.3px; font-weight:600 }
@@ -53,14 +69,12 @@
   textarea { font-weight:400 }
   .intro textarea { padding:15px; border-radius:12px }
   .intro .primary { padding:10px 18px }
-  .intro .label { display:flex; align-items:center; gap:8px }
-  .intro .label::before { content:''; width:22px; height:2px; background:currentColor }
   .source { padding:2px 0 2px 16px; border-left:2px solid var(--edge); min-width:0 }
   .source p { margin:4px 0 10px; color:var(--text) }
   .source p:last-child { margin-bottom:0 }
   .source small { color:var(--mint) }
   .intro details[open] summary { margin-bottom:10px }
-  .intro.options { margin-top:clamp(0px,calc(50vh - 385px),65px); gap:20px }
+  .intro.options { margin-top:clamp(0px,calc(50vh - 425px),65px); gap:20px }
   .options fieldset { border:0; padding:0; margin:0; min-width:0 }
   .options legend { font-weight:550; padding:0; margin-bottom:8px }
   .types { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
@@ -98,6 +112,8 @@
   details p { padding-top:8px; font-size:13px }
   .note { color:var(--text); font-size:14px }
   .context { max-width:790px; margin:24px auto }
+  .context.approval { margin-block:0; gap:12px }
+  .approval .proof img { max-height:clamp(220px,calc(100vh - 560px),320px) }
   .proof { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:14px }
   .proof button { display:grid; padding:0; border:none; text-align:left; color:var(--muted) }
   .proof button:hover { color:var(--text) }
@@ -140,6 +156,12 @@
     <button id="terminal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></svg>Terminal</button>
     <span id="status" class="end" role="status"></span>
   </nav>
+  <div id="steps" role="navigation" aria-label="Render steps" hidden>
+    <button id="step-brief"><span aria-hidden="true"></span>Brief</button><i></i>
+    <button id="step-options"><span aria-hidden="true"></span>Render options</button><i></i>
+    <button id="step-previews"><span aria-hidden="true"></span>Previews</button><i></i>
+    <button id="step-approval"><span aria-hidden="true"></span>Approval</button>
+  </div>
   <main></main>
   <dialog aria-labelledby="zoom-title">
     <div class="row"><h2 id="zoom-title"></h2><button id="compare">Compare</button><button class="end" id="close">Close</button></div>
@@ -150,13 +172,33 @@
   const main = $('main')
   const rounds = []
   let original = ''
-  let draft = ''
-  let notes = ''
-  let optionsDraft = {}
+  let initialDraft = {request:'', notes:''}
   let brief, current, approved
+  const steps = [...document.querySelectorAll('#steps button')]
+  function renderDraft() {
+    return current ? current.draft : initialDraft
+  }
+  function showSteps(active) {
+    $('#steps').hidden = !active
+    if(!active) return
+    const index = steps.indexOf($('#step-'+active))
+    const available = [true, !!renderDraft().request.trim(), !!current, !!current]
+    steps.forEach((button,i) => {
+      button.disabled = i===index || !available[i]
+      if(i===index) button.setAttribute('aria-current','step')
+      else button.removeAttribute('aria-current')
+      button.classList.toggle('done', i<index)
+      button.querySelector('span').textContent = i<index ? '✓' : i+1
+    })
+  }
+  $('#step-brief').onclick = () => start()
+  $('#step-options').onclick = prepare
+  $('#step-previews').onclick = () => review()
+  $('#step-approval').onclick = () => approved?.choice===current.choice ? context() : confirmApproval()
   const text = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
   const label = choice => 'Round ' + choice.round + ' · ' + choice.title
-  function tab(id) {
+  function tab(id,step) {
+    showSteps(step)
     for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed',b.id===id)
     $('#status').textContent = approved ? '✓ Approved · ' + label(approved.choice) : ''
     $('#item').textContent = original || 'New work item'
@@ -167,8 +209,8 @@
   $('#reset').onclick = () => {
     if(!confirm('Clear this prototype session, including all rounds and approval?')) return
     rounds.length = 0
-    original = draft = notes = ''
-    optionsDraft = {}
+    original = ''
+    initialDraft = {request:'', notes:''}
     brief = current = approved = undefined
     start()
   }
@@ -178,7 +220,7 @@
     main.innerHTML = `
       <section class="context stack">
         <h1>Work item</h1>
-        ${sources(brief)}
+        ${sources(rounds[0].input)}
         <div><button class="primary" id="prepare">Open renders →</button></div>
       </section>`
     $('#prepare').onclick = () => review()
@@ -186,17 +228,15 @@
   $('#renders').onclick = () => current ? review() : start()
 
   function start(id = 'renders') {
-    tab(id)
+    tab(id,id==='renders' ? 'brief' : null)
+    const draft = renderDraft()
     main.innerHTML = `
       <section class="intro stack">
-        <div>
-          <div class="label">Render brief</div>
-          <h1>What do you want to explore?</h1>
-        </div>
-        <label>Work item description
+        <h1>What do you want to explore?</h1>
+        <label>${current?'Render description':'Work item description'}
           <textarea id="request" rows="4" maxlength="8000" placeholder="Describe the change, who it’s for and what it should accomplish."></textarea>
         </label>
-        <details ${notes?'open':''}>
+        <details ${draft.notes?'open':''}>
           <summary>Add project context</summary>
           <label>Reference notes
             <textarea id="context" rows="3" maxlength="4000" placeholder="Paste relevant requirements, existing design decisions or reference details."></textarea>
@@ -204,14 +244,14 @@
         </details>
         <button class="primary end" id="prepare">Prepare brief →</button>
       </section>`
-    $('#request').value = draft
-    $('#context').value = notes
-    $('#prepare').disabled = !draft.trim()
+    $('#request').value = draft.request
+    $('#context').value = draft.notes
+    $('#prepare').disabled = !draft.request.trim()
     $('#request').oninput = e => {
-      draft = e.target.value
-      $('#prepare').disabled = !draft.trim()
+      draft.request = e.target.value
+      $('#step-options').disabled = $('#prepare').disabled = !draft.request.trim()
     }
-    $('#context').oninput = e => { notes = e.target.value }
+    $('#context').oninput = e => { draft.notes = e.target.value }
     $('#prepare').onclick = prepare
   }
 
@@ -253,11 +293,12 @@
   }
 
   function prepare() {
-    tab('renders')
-    const request = original || draft.trim()
-    const input = current?.input || {request, notes:notes.trim(), ...optionsDraft}
+    tab('renders','options')
+    const draft = renderDraft()
+    const request = draft.request.trim()
+    const input = {request, notes:draft.notes.trim()}
     const suggested = suggestSketch(request,input.notes)
-    const selected = input.kind || examples[suggested]?.kind || suggested
+    const selected = draft.kind || examples[suggested]?.kind || suggested
     main.innerHTML = `
       <section class="intro options stack">
         <h1>Render options</h1>
@@ -275,19 +316,13 @@
         <label>Design notes (optional)
           <textarea id="specifics" rows="3" maxlength="4000" placeholder="What should the renders include or avoid?"></textarea>
         </label>
-        <div class="row">
-          <button id="cancel">${current?'Cancel':'← Edit brief'}</button>
-          <button class="primary end" id="generate">${current?'Start new round':'Generate 4 previews'} →</button>
-        </div>
+        <button class="primary end" id="generate">${current?'Start new round':'Generate 4 previews'} →</button>
       </section>`
-    $('#specifics').value = input.specifics || ''
-    if(!current) {
-      $('.types').onchange = e => { optionsDraft.kind = e.target.value }
-      $('#specifics').oninput = e => { optionsDraft.specifics = e.target.value }
-    }
-    $('#cancel').onclick = () => current ? review() : start()
+    $('#specifics').value = draft.specifics || ''
+    $('.types').onchange = e => { draft.kind = e.target.value }
+    $('#specifics').oninput = e => { draft.specifics = e.target.value }
     $('#generate').onclick = () => {
-      original = request
+      original ||= request
       const specifics = $('#specifics').value.trim()
       const type = $('input[name="kind"]:checked').value
       const example = type===examples[suggested]?.kind ? suggested : null
@@ -306,6 +341,7 @@
   ]
   function sketch(choice,thumbnail=false) {
     const {kind,layout,palette} = choice
+    const request = thumbnail ? '' : rounds[choice.round-1].input.request
     const [,paper,ink,accent,tint] = thumbnail
       ? ['', '#2d2940','#e4dfe6','#d1aef6','#71618e'] : palettes[palette]
     const rect = (x,y,w,h,color,r=10,opacity=1) =>
@@ -315,7 +351,7 @@
     const stroke = (d,color,width=8) => `<path d="${d}" stroke="${color}" stroke-width="${width}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
     const caption = (x,y,size,limit,center=false) => {
       if(thumbnail) return ''
-      const subject = original.split('\n')[0].trim()
+      const subject = request.split('\n')[0].trim()
       const chars = Array.from(subject)
       const title = chars.length > limit ? chars.slice(0,limit-1).join('')+'…' : subject
       const width = size * limit * .56
@@ -416,7 +452,7 @@
     } else if(choice.example==='line') {
       const values = [32,54,45,70,58,76,90]
       const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul']
-      const monthly = /\bmonths?\b|\bmonthly\b/i.test(original)
+      const monthly = /\bmonths?\b|\bmonthly\b/i.test(request)
       const points = values.map((v,i)=>[92+i*103,390-v*2.8])
       const tick = (x,y,value,size=24,anchor='middle') =>
         `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" font-family="Segoe UI,sans-serif" fill="${ink}">${value}</text>`
@@ -537,7 +573,7 @@
       const detail = parent && !varyLayout ? direction : name
       return {kind:input.kind, example:input.example, direction, layout, palette, round:number, title, detail, feedback:''}
     })
-    current = {number, parent, guidance, input, choices, choice:choices[0]}
+    current = {number, parent, guidance, input, draft:{...input}, choices, choice:choices[0]}
     rounds.push(current)
     review()
   }
@@ -569,7 +605,7 @@
   }
   function review(keepPosition = false) {
     const scroll = window.scrollY
-    tab('renders')
+    tab('renders','previews')
     const {parent, guidance, choices, choice} = current
     const isApproved = approved?.choice===choice
     main.innerHTML = `
@@ -601,7 +637,6 @@
           <hr>
           <label>Feedback<textarea id="feedback" rows="4" maxlength="1500"></textarea></label>
           <button class="primary" id="next">Generate next round →</button>
-          <button id="edit" class="quiet">Edit render options</button>
           <hr>
           <button id="approve">${isApproved?'View approval':approved?'Review replacement':'Review &amp; approve'}</button>
           ${approved&&!isApproved?'<button class="quiet" id="active">View current approval</button>':''}
@@ -626,9 +661,8 @@
       generate({guidance, ...planRound(choice,guidance)})
       choice.feedback = ''
     }
-    $('#edit').onclick = prepare
     $('#zoom').onclick = () => zoom(choice,parent)
-    $('#approve').onclick = () => isApproved ? context() : confirmApproval()
+    $('#approve').onclick = $('#step-approval').onclick
     if($('#active')) $('#active').onclick = context
     if(keepPosition) window.scrollTo(0,scroll)
   }
@@ -639,22 +673,21 @@
   }
 
   function confirmApproval() {
-    tab('renders')
+    tab('renders','approval')
     const choice = current.choice
     main.innerHTML = `
-      <section class="context stack">
+      <section class="context approval stack">
         <div><div class="label">Review coordinator context</div><h1>${label(choice)}</h1></div>
         <p class="note">${text(original)}</p>
         <div class="proof"></div>
-        <label>Implementation notes<textarea id="notes" rows="4" maxlength="2000"></textarea></label>
+        <label>Implementation notes<textarea id="notes" rows="3" maxlength="2000"></textarea></label>
         <p>${approved?'This replaces '+label(approved.choice)+' for future reads. ':''}Only the original request, selected render and these notes go to the coordinator.</p>
-        <div class="row"><button id="cancel">Back to renders</button><button class="end primary" id="confirm">${approved?'Replace approval':'Approve render'} ✓</button></div>
+        <button class="end primary" id="confirm">${approved?'Replace approval':'Approve render'} ✓</button>
       </section>`
     proof(choice)
     $('#notes').value = choice.notes ?? types[choice.kind].name+' · '+choice.direction+
       ' · '+palettes[choice.palette][0]
     $('#notes').oninput = e => { choice.notes = e.target.value }
-    $('#cancel').onclick = () => review()
     $('#confirm').onclick = () => {
       approved = {choice, notes:$('#notes').value.trim()}
       context()

@@ -10,6 +10,8 @@ Put **Renders** between Orchestrator and Terminal on an existing work item. Star
 
 ![[renders-brief.png]]
 
+Use the steps across the top to move between **Brief**, **Render options**, **Previews** and **Approval**. Click **Render options** to revise the selected round’s settings. **Previews** returns to the same selection and feedback. **Start new round** generates previews from the revised draft. Earlier rounds, the original work item and any approval stay intact.
+
 1. Describe the work and choose **Prepare brief**. Check the suggested **Render type** and change it if needed.
 2. Use **Design notes** for anything to include, avoid or keep consistent. This optional field stays the same across render types. The prototype saves the full text in **Round details**. A live generator would use it alongside the request and reference notes.
 3. Select a sketch, enter feedback and choose **Generate next round**. Try “Keep the colors and change the layout” or “Start over”. Open **Full size** on a refinement to compare it with its parent.
