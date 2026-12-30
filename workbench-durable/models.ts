@@ -109,7 +109,7 @@ export async function rankWithModel<M extends ModelRef>(
 
 class InvalidSelection extends Error {}
 
-function answerText(block: Block) {
+export function answerText(block: Block) {
   if (block.type !== 'text') return ''
   // Pi stores Codex progress messages and the final answer as separate text blocks.
   if (block.textSignature?.startsWith('{')) {

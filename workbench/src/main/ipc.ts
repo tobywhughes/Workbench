@@ -1,6 +1,6 @@
 import { BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import type { WorkbenchApi } from '../../../contracts.ts'
-import { runWithActivity, snapshot, wb } from './cli.ts'
+import { render, runWithActivity, snapshot, wb } from './cli.ts'
 import { handleProviderRequest } from './providers.ts'
 import { closeTerminal, openTerminal, refreshSession, sendInput } from './terminals.ts'
 
@@ -17,6 +17,10 @@ function handle<K extends keyof WorkbenchApi>(
 
 export function registerIpc() {
   handle('snapshot', snapshot)
+  handle('renders', (_, id) => wb('renders', id))
+  handle('render', (_, id, request) => render(id, request))
+  handle('renderImages', (_, id, round) => wb('render-images', id, String(round)))
+  handle('context', (_, id) => wb('context', id))
   ipcMain.on('providers', ({ sender }, request) => handleProviderRequest(sender, request))
   handle('models', () => wb('models'))
   handle('setModel', (_, model) => {

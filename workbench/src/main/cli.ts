@@ -1,18 +1,32 @@
 import type { WebContents } from 'electron'
 import { execFile, fork } from 'node:child_process'
 import { promisify } from 'node:util'
-import type { CliResults } from '../../../contracts.ts'
+import type { CliResults, RenderRequest } from '../../../contracts.ts'
 import { cli, herdrPath, node } from './runtime.ts'
 
 const execute = promisify(execFile)
 const options = { windowsHide: true, maxBuffer: 8 * 1024 * 1024 }
 
-export async function wb<K extends keyof CliResults>(
+export function wb<K extends keyof CliResults>(command: K, ...args: string[]) {
+  return executeCli(command, args)
+}
+
+export function render(id: string, request: RenderRequest) {
+  return executeCli('render', [id], JSON.stringify(request))
+}
+
+async function executeCli<K extends keyof CliResults>(
   command: K,
-  ...args: string[]
+  args: string[],
+  input?: string,
 ): Promise<CliResults[K]> {
   try {
-    const { stdout } = await execute(node, [cli, command, ...args], options)
+    const result = execute(node, [cli, command, ...args], options)
+    if (input !== undefined) {
+      // Keep briefs out of the process list and avoid the Windows command line limit.
+      result.child.stdin?.on('error', () => {}).end(input)
+    }
+    const { stdout } = await result
     return JSON.parse(stdout)
   } catch (error) {
     if (!(error instanceof Error)) throw error

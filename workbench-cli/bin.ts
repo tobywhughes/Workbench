@@ -8,6 +8,9 @@ const usage = `workbench <command> [arguments]    (JSON output except help and s
 
   create "description"               Create a work item
   list | show ID                     Inspect items, proposals and worktrees
+  renders ID                         Read render options and round history
+  render ID                          Apply a render action from JSON on stdin
+  context ID                         Read coordinator context and approved artwork
   register PATH ["keywords"]         Register a local Git repo or update its hints
   repos                              List registered repositories
   models                             List available Pi orchestrator models
@@ -31,6 +34,21 @@ async function main([command, arg, ...rest]: string[]) {
       return store.list()
     case 'show':
       return store.show(arg)
+    case 'renders':
+    case 'render-images':
+    case 'render':
+    case 'context': {
+      const renders = await import('./renders.ts')
+      if (command === 'renders') return renders.load(arg)
+      if (command === 'render-images') return renders.images(arg, Number(rest[0]))
+      if (command === 'context') return renders.context(arg)
+      let input = ''
+      for await (const chunk of process.stdin.setEncoding('utf8')) {
+        input += chunk
+        if (input.length > 32000) throw Error('Render request too large.')
+      }
+      return renders.apply(arg, JSON.parse(input))
+    }
     case 'create':
       return store.create([arg, ...rest].join(' '))
     case 'repos':

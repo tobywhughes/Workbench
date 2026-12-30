@@ -19,8 +19,16 @@ const tabs = [
   ['Terminal', SquareTerminal],
 ] as const
 
-export function Settings({ herdr, catalog }: { herdr: boolean; catalog: () => void }) {
-  const [tab, select] = useState('Providers')
+export function Settings({
+  herdr,
+  catalog,
+  initialTab = 'Providers',
+}: {
+  herdr: boolean
+  catalog: () => void
+  initialTab?: string
+}) {
+  const [tab, select] = useState(initialTab)
   return (
     <div className="settings">
       <nav aria-label="Settings">

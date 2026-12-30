@@ -59,7 +59,7 @@ export function ModelSettings() {
   return (
     <section className="model-settings">
       <div className="row">
-        <strong className="grow">Repository discovery</strong>
+        <strong className="grow">Repository discovery and renders</strong>
         <button title="Refresh Pi providers" disabled={!!busy} onClick={refresh}>
           <RefreshCw className={busy === 'loading' ? 'spin' : ''} />
         </button>
@@ -102,8 +102,8 @@ export function ModelSettings() {
           )}
           <small>
             {provider
-              ? 'Pi uses the description, repository names and hints to title the task and suggest repositories. Local searches may share relative filenames. You approve worktree creation.'
-              : 'Match names and keywords offline. Choose a Pi provider to use a model instead.'}
+              ? 'Discovery shares the description, repository names, hints and matching filenames. Render requests share your brief, reference notes, feedback and selected preview.'
+              : 'Match repositories offline. Choose a Pi model to generate renders.'}
           </small>
           {catalog.warning && <small>{catalog.warning}</small>}
           {(!providers.length || unavailable) && (
@@ -117,7 +117,7 @@ export function ModelSettings() {
           {busy === 'loading'
             ? 'Loading Pi providers…'
             : changed
-              ? 'Applies on the next discovery run'
+              ? 'Applies on the next request'
               : catalog && (catalog.model ? 'Saved for all work items' : 'Local matching enabled')}
         </output>
         <button

@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process'
 
 export const home = resolve(process.env.WORKBENCH_HOME || join(homedir(), '.workbench'))
 mkdirSync(home, { recursive: true, mode: 0o700 })
-const db = new DatabaseSync(join(home, 'workbench.sqlite'), { timeout: 5000 })
+export const db = new DatabaseSync(join(home, 'workbench.sqlite'), { timeout: 5000 })
 db.exec(`
   CREATE TABLE IF NOT EXISTS orchestrator (
     singleton INTEGER PRIMARY KEY CHECK(singleton=1), provider TEXT NOT NULL, modelId TEXT NOT NULL
@@ -29,6 +29,9 @@ db.exec(`
     kind TEXT NOT NULL, message TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS activity_item ON activity(item, seq);
+  CREATE TABLE IF NOT EXISTS renders (
+    item TEXT PRIMARY KEY REFERENCES items(id), state TEXT NOT NULL
+  );
 `)
 const hasTitle = () =>
   db.prepare("SELECT 1 FROM pragma_table_info('items') WHERE name='title'").get()

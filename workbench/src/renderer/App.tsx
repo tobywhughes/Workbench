@@ -15,6 +15,7 @@ import {
   FolderOpen,
   GitBranch,
   GitFork,
+  Image,
   Layers,
   LoaderCircle,
   PanelLeft,
@@ -31,6 +32,7 @@ import { Artwork, Mark } from './Artwork'
 import { Console } from './Terminal'
 import { Settings } from './Settings'
 import { ActivityLog } from './ActivityLog'
+import { Renders } from './Renders'
 
 const api = window.workbench
 const starters = [
@@ -231,7 +233,8 @@ export function App() {
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [draft, write] = useState('')
-  const [terminal, showTerminal] = useState(false)
+  const [tab, setTab] = useState<'plan' | 'renders' | 'terminal'>('plan')
+  const [renderItems, setRenderItems] = useState<string[]>([])
   const [open, setOpen] = useState<string[]>([])
   const input = useRef<HTMLTextAreaElement>(null)
   const current = items.find((i) => i.id === id)
@@ -246,7 +249,7 @@ export function App() {
     setError(e.message.replace(/^Error invoking remote method .*?: Error: /, ''))
   function navigate(key: string) {
     select(key)
-    showTerminal(false)
+    setTab('plan')
     close()
     if (!key) {
       showArchive(false)
@@ -255,7 +258,7 @@ export function App() {
   }
   function openTerminal() {
     if (!open.includes(id)) setOpen([...open, id])
-    showTerminal(true)
+    setTab('terminal')
   }
   async function run(label: string, work: () => Promise<unknown>) {
     if (busy) return
@@ -392,11 +395,23 @@ export function App() {
       )}
       <main>
         <nav>
-          <button className={!terminal ? 'active' : ''} onClick={() => showTerminal(false)}>
+          <button className={tab === 'plan' ? 'active' : ''} onClick={() => setTab('plan')}>
             <Workflow />
             Orchestrator
           </button>
-          <button className={terminal ? 'active' : ''} onClick={openTerminal}>
+          {current && (
+            <button
+              className={tab === 'renders' ? 'active' : ''}
+              onClick={() => {
+                if (!renderItems.includes(id)) setRenderItems([...renderItems, id])
+                setTab('renders')
+              }}
+            >
+              <Image />
+              Renders
+            </button>
+          )}
+          <button className={tab === 'terminal' ? 'active' : ''} onClick={openTerminal}>
             <SquareTerminal />
             Terminal
           </button>
@@ -409,7 +424,7 @@ export function App() {
           )}
         </nav>
         {!modal && warning}
-        {!terminal &&
+        {tab === 'plan' &&
           (current ? (
             <>
               <Plan
@@ -472,14 +487,28 @@ export function App() {
               </section>
             </div>
           ))}
+        {renderItems.map((key) => {
+          const item = items.find((i) => i.id === key)
+          return (
+            item && (
+              <Renders
+                key={key}
+                item={item}
+                visible={key === id && tab === 'renders'}
+                settingsOpen={modal === 'Settings'}
+                settings={() => setModal('Settings')}
+              />
+            )
+          )
+        })}
         {open.map((key) => (
           <Console
             key={key}
             item={items.find((i) => i.id === key)}
-            visible={terminal && key === id}
+            visible={tab === 'terminal' && key === id}
             close={() => {
               setOpen(open.filter((k) => k !== key))
-              showTerminal(false)
+              if (key === id && tab === 'terminal') setTab('plan')
             }}
           />
         ))}
@@ -525,7 +554,11 @@ export function App() {
               </div>
             </>
           ) : modal === 'Settings' ? (
-            <Settings herdr={herdr} catalog={catalog} />
+            <Settings
+              herdr={herdr}
+              catalog={catalog}
+              initialTab={tab === 'renders' ? 'Orchestrator' : 'Providers'}
+            />
           ) : (
             <>
               <input

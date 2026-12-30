@@ -20,7 +20,7 @@
     "start": "npm run build && npm start -w workbench",
     "wb": "node workbench-cli/bin.ts",
     "test": "node --test tests/*.test.ts workbench-skills/*.test.ts workbench-vault/*.test.ts",
-    "test:desktop": "npm run build && node tests/desktop.ts",
+    "test:desktop": "npm run build && node tests/desktop.ts && node tests/desktop-renders.ts",
     "lint": "oxlint",
     "format": "oxfmt --write \"**/*.{ts,tsx,css}\"",
     "format:check": "oxfmt --check \"**/*.{ts,tsx,css}\"",

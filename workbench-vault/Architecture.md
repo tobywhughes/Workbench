@@ -18,6 +18,8 @@ The default state directory is `~/.workbench`. Set `WORKBENCH_HOME` to the same 
 
 - `workbench.sqlite` contains items, registered sources, proposals and linked trees.
 - `flows/<item>/discovery.sqlite` contains the pi durable task history. The adjacent scheduler database serializes writers per item.
+- `flows/<item>/renders.sqlite` records brief and generation tasks independently of discovery. A separate render lock serializes updates for that item.
+- `renders/<item>/<option>.svg` holds the immutable artwork. The `renders` table in `workbench.sqlite` tracks the prepared brief, round history, file digests and current approval.
 - `flows/<item>/herdr.sqlite` provides a per-item lock so simultaneous desktop and CLI launches can share one set of spaces.
 - `worktrees/<item>/<name>-<suffix>` contains actual checkouts. Each source gets a branch named `workbench/<item>` from its HEAD.
 

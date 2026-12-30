@@ -37,6 +37,19 @@ The **Activity log** at the bottom of Orchestrator shows discovery progress, sea
 
 The CLI shares the same setting. Use `workbench models` to list available choices, `workbench model` to inspect the selection, `workbench model PROVIDER MODEL_ID` to change it and `workbench model local` to return to offline matching.
 
+## Renders
+
+![Workbench comparing four line graphs from the desktop test provider with round history in the right pane](docs/renders.png)
+
+Open **Renders** on an existing item. No checkout is required. Select a Pi model in **Settings → Orchestrator** before preparing a brief. Opening the tab reads local history without contacting a model.
+
+1. Edit the description for this design and optionally paste reference notes. **Prepare brief** sends these fields to the selected provider. Review the suggested render type and answer any question in **Design notes**.
+2. **Generate 4 previews** sends the brief and notes to the provider. Workbench draws four 1200 × 720 SVGs from the model’s drawing commands. Choose a model that can return long JSON responses.
+3. Select a preview and give feedback. **Generate next round** includes the selected SVG when you supply feedback. The model decides whether to refine it or start fresh. Blank feedback starts from the latest generated brief. Reopen any round to branch from it. **Full size** can compare refinements with their source.
+4. **Review & approve** lets you add implementation notes. **Copy context** copies the original request, linked trees, selected SVG path and notes. The coordinator can also read `workbench context ITEM_ID`. Approval never sends input to a shell. A running agent must read context again after a replacement or withdrawal.
+
+The tab sends only entered text and the selected preview for render requests. It does not search your checkouts. Each generation can incur provider charges. Completed briefs, rounds and approvals persist under `WORKBENCH_HOME`. Unsubmitted edits last until the desktop reloads.
+
 ## Desktop development
 
 Run `npm run dev` from the monorepo root. Save your edits, then press **r** in the terminal that launched Workbench to restart Electron. No Enter key is needed. Press **q** or **Ctrl+C** to quit. These shortcuts leave the app's embedded terminal free for normal typing.
@@ -53,6 +66,8 @@ Run from the root with `npm run --silent wb --` or use `node /absolute/path/to/W
 npm run --silent wb -- register "/path/to/checkout" "payments refunds"
 npm run --silent wb -- create "Fix duplicate refunds"
 npm run --silent wb -- suggest ITEM_ID
+npm run --silent wb -- renders ITEM_ID
+npm run --silent wb -- context ITEM_ID
 npm run --silent wb -- repos
 npm run --silent wb -- attach ITEM_ID REPO_ID
 npm run --silent wb -- session ITEM_ID

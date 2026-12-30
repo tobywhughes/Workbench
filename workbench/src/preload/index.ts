@@ -24,6 +24,10 @@ const api: WorkbenchApi = {
     }
   },
   snapshot: invoke('snapshot'),
+  renders: invoke('renders'),
+  render: invoke('render'),
+  renderImages: invoke('renderImages'),
+  context: invoke('context'),
   register: invoke('register'),
   create: invoke('create'),
   suggest: invoke('suggest'),

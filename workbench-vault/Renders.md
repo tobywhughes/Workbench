@@ -1,10 +1,14 @@
 # Renders
 
-**Design proposal** · [[Work item design]] · [[Roadmap]]
+[[Work item design]] · [[Roadmap]]
 
-Put **Renders** between Orchestrator and Terminal on an existing work item. Start with the description the user already wrote. Workbench supplies the review controls. The work item supplies the subject. Never infer a project's screens, branding, assets or constraints from the host application. Work without a visual component can skip this tab entirely.
+Open **Renders** between Orchestrator and Terminal on an existing work item. Select a Pi model under **Settings → Orchestrator**. The item supplies the subject. The tab starts with its description and accepts pasted project context. No worktree is required.
 
-## Try the review loop
+**Prepare brief** sends the edited request and reference notes to the selected model. It suggests a render type and can ask one question. Answer in **Design notes**. Generation uses that brief to draw four SVG previews. Feedback includes the selected SVG so the model can decide whether to refine it. A blank submission uses the latest generated brief alone. No checkout contents are collected.
+
+Approval keeps the chosen artifact and implementation notes available through **Copy context** and `workbench context ITEM_ID`. Open **View current approval** to withdraw it. The CLI rejects missing or modified artwork. Archive keeps renders readable and prevents changes. Unsubmitted edits stay in memory.
+
+## Try the standalone prototype
 
 [Open the prototype](renders.html) in a browser. It starts with a blank work item so you can try any project. The standalone demo reads only the description and optional reference notes you enter. It uses a keyword suggestion and local layout sketches to demonstrate the interaction. It records free-form feedback with the round. It has no model, repository access or live coordinator connection.
 
@@ -96,17 +100,17 @@ Show the exact handoff before confirmation. Allow one current approval per item.
 >
 > Match the approved collapsed and expanded views. Preserve the user's place in the list when they close the row.
 
-The proposed CLI read, `workbench context ITEM_ID`, returns the original request, linked trees and either `approvedRender: null` or the approved revision, notes and local artifact paths with view names and dimensions. Resolve the approval from the item ID on every read. Exclude drafts, alternatives, provider prompts and raw discussion. Report a missing approved image by name instead of silently substituting a newer candidate.
+The CLI command `workbench context ITEM_ID` returns the original request, linked trees and either `approvedRender: null` or the approved revision, notes, round, option ID, title, local SVG path and dimensions. It resolves the approval on every read and excludes drafts, alternatives, provider prompts and raw discussion.
 
-Today the coordinator space starts a shell. First expose **Copy context** and teach the item skill to read the command before implementation. A future agent launcher can attach the approved images and notes at startup. An already running agent needs an explicit refresh. Approval alone never types into a terminal, starts implementation or grants permission to modify a checkout.
+The coordinator space starts a shell. The item skill instructs agents to read current context before implementation. A running agent needs an explicit refresh. Approval alone never types into a terminal, starts implementation or grants permission to modify a checkout.
 
 ## Implementation boundaries
 
 - **Desktop** owns the tab, draft edits and review controls. Keep open terminals mounted and track render progress per item. Archived items remain readable. Restore before starting a run or changing approval.
-- **CLI and SQLite** own brief revisions, rounds, options, feedback and the current approval. Store immutable files under `renders/<item>/<round>/<option>/` in the Workbench home, outside checkouts. Resolve paths from stored IDs. Check item ownership and the previous approval revision in the same transaction when replacing it.
-- **Pi Durable** checkpoints brief preparation and generation separately from [[Repository discovery]]. Each request snapshots the brief, selected inputs, optional parent, feedback and provider. Stop at user decisions. Resume by request ID, retaining completed options. If the provider outcome is unknown after interruption, ask before repeating a potentially billable call.
-- **Renderer choice** stays open. A project with a repeatable preview can capture the same views for every variant. An image provider can create or edit concepts when no UI exists. Both produce reviewable local images. Keep generated code out of the desktop process and never execute model-supplied shell commands.
+- **CLI and SQLite** own brief revisions, rounds, options, feedback and the current approval. Immutable files live under `renders/<item>/<option>.svg` in the Workbench home, outside checkouts. The CLI resolves paths from stored IDs and checks the item revision before committing changes.
+- **Pi Durable** checkpoints brief preparation and generation separately from [[Repository discovery]]. A single model request produces an entire round. An identical retry at the same revision can reuse the last completed response if publication was interrupted. An interrupted model call with an unknown outcome requires an explicit retry.
+- **Renderer** converts a limited set of drawing commands to SVG. The desktop displays the verified files as images. Additional output formats and multiple views per option remain future work.
 
-## First implementation test
+## Verification
 
-Use a fixture with two work items and saved images. Start with zero trees, answer a question, refine one option twice and branch from the first round. Restart during a partial round and retry only the missing option. Approve an earlier version, then rerun generation. Verify the coordinator still reads exactly that version, the second item sees no approval, and replacing or withdrawing it changes the next read. Confirm archive and restore retain the history. Then connect a real generator.
+`npm run check` covers isolated work items, model output validation, approval revisions, missing artwork, archive and restore. `npm run test:desktop` exercises the Electron review loop and reloads the item after approval. The tests use a local provider fixture. Visual quality and response length depend on the configured Pi model.
