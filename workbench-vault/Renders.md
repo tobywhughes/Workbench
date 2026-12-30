@@ -62,7 +62,7 @@ After each answer, update the brief and recheck the remaining gaps. Stop asking 
 
 ## Review and branch
 
-Each round is one set of previews. **Rounds** appears after the second set is ready. Click any round to restore its selection and draft feedback. Generating from an earlier preview adds a round at the end of the list and leaves later work intact.
+Each round is one set of previews. **Rounds** appears below the approval controls in the right pane when the second set is ready. The list scrolls independently so the previews keep their full width. Click any round to restore its selection and draft feedback. Generating from an earlier preview adds a round at the end of the list and leaves later work intact.
 
 In this example, Round 2 uses **Markers** from Round 1. Round 3 uses **End label** from that same first round. Round 4 starts from the brief.
 
