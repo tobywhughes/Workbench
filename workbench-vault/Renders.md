@@ -62,6 +62,12 @@ After each answer, update the brief and recheck the remaining gaps. Stop asking 
 
 ## Review and branch
 
+Each round is one set of previews. **Rounds** appears after the second set is ready. Click any round to restore its selection and draft feedback. Generating from an earlier preview adds a round at the end of the list and leaves later work intact.
+
+In this example, Round 2 uses **Markers** from Round 1. Round 3 uses **End label** from that same first round. Round 4 starts from the brief.
+
+![[renders-history.png]]
+
 Show the current round as a gallery. Each option has a stable name, a short account of what changed and one or more views. When the brief calls for multiple views, the flow should identify them from the request and design notes. Line breaks in the text have no special meaning. Switch the view for the whole gallery, or inspect an option at full size and toggle back to its parent. Keep round history and the current approval reachable from the gallery.
 
 | Action | Input to the next step | What stays unchanged |

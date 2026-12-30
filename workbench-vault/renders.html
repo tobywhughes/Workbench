@@ -14,13 +14,13 @@
   }
   * { box-sizing:border-box }
   body,h1,h2,p { margin:0 }
-  button,textarea,select { font:inherit; color:inherit }
-  button,select {
+  button,textarea { font:inherit; color:inherit }
+  button {
     display:inline-flex; align-items:center; justify-content:center; gap:7px; cursor:pointer;
     font-size:13px; font-weight:500; background:transparent; border:1px solid var(--line);
     border-radius:8px; padding:8px 12px; min-height:36px; max-width:100%;
   }
-  button:hover:not(:disabled),select:hover { background:#373148 }
+  button:hover:not(:disabled) { background:#373148 }
   button:disabled { opacity:.5; cursor:default }
   button.primary { background:var(--apricot); color:#311d2a; font-weight:650; border:none }
   button.primary:hover:not(:disabled) { background:#ffbca9 }
@@ -29,7 +29,6 @@
   textarea { width:100%; display:block; resize:vertical; padding:12px; background:var(--editor);
     border:1px solid var(--edge); border-radius:10px; line-height:1.55; margin:8px 0 0 }
   ::placeholder { color:var(--muted) }
-  select,option { background:var(--mantle) }
   header,nav,.row { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
   header,nav { padding:0 26px; font-size:13px; border-bottom:1px solid var(--line) }
   header { background:var(--mantle); min-height:50px; color:var(--muted); padding-block:8px }
@@ -96,6 +95,28 @@
   .thumb img,.proof img { width:100%; display:block; border-radius:7px; border:1px solid var(--line) }
   .label { font-size:12px; color:var(--orchid); font-weight:600 }
   .workspace { display:grid; grid-template-columns:minmax(0,1fr) clamp(285px,26vw,350px); gap:28px }
+  .workspace h2 { line-height:38px }
+  .history { min-width:0 }
+  .rounds { display:flex; gap:6px; overflow:auto; padding:4px; margin:-4px; scrollbar-width:thin }
+  .rounds button { padding:10px; text-align:left; justify-content:start; gap:10px;
+    border-color:transparent; flex:none }
+  .rounds [aria-current] { border-color:var(--orchid); background:var(--editor); color:var(--orchid) }
+  .rounds b { display:block; font-weight:600; font-size:14px }
+  .rounds small { display:block; margin-top:2px }
+  .mini { width:66px; flex:none; display:grid; grid-template-columns:1fr 1fr;
+    gap:2px; border-radius:4px; overflow:hidden; background:var(--mantle) }
+  .mini img { display:block; width:100% }
+  .guidance { overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+  @media(min-width:1041px) {
+    .workspace:has(.history) { grid-template-columns:256px minmax(0,1fr) clamp(270px,24vw,330px);
+      max-width:1320px; gap:22px }
+    .history { border-right:1px solid var(--line); padding-right:16px }
+    .rounds { flex-direction:column; max-height:max(180px,calc(100vh - 245px)) }
+  }
+  @media(max-width:1040px) {
+    .history { grid-column:1/-1 }
+    .history h2 { display:none }
+  }
   .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 14px; align-items:start }
   .tile { display:block; width:100%; padding:6px; border-radius:12px; text-align:left; border:2px solid transparent }
   .tile[aria-pressed=true] { border-color:var(--orchid); background:var(--editor) }
@@ -575,15 +596,16 @@
     })
     current = {number, parent, guidance, input, draft:{...input}, choices, choice:choices[0]}
     rounds.push(current)
+    for(const choice of choices) choice.src = sketch(choice)
     review()
   }
   function image(choice) {
-    return '<img src="' + sketch(choice) + '" alt="' + label(choice) + '">'
+    return '<img src="' + choice.src + '" alt="' + label(choice) + '">'
   }
   function zoom(choice,compareWith = null) {
     function show(c) {
       $('#zoom-title').textContent = label(c)
-      $('dialog img').src = sketch(c)
+      $('dialog img').src = c.src
       $('dialog img').alt = $('#zoom-title').textContent
       const other = c===choice ? compareWith : choice
       $('#compare').style.display = other ? 'inline-flex' : 'none'
@@ -603,19 +625,38 @@
     $('dialog img').removeAttribute('src')
     $('dialog img').alt = ''
   }
+  function historyPanel() {
+    if(rounds.length===1) return ''
+    return `
+      <section class="history stack" aria-label="Round history">
+        <h2>Rounds</h2>
+        <div class="rounds">
+          ${rounds.map(r=>`
+            <button data-round="${r.number}" ${r===current?'aria-current="true"':''}>
+              <span class="mini" aria-hidden="true">${r.choices.map(image).join('')}</span>
+              <span>
+                <b>Round ${r.number}</b>
+                <small>${r.parent?'From '+label(r.parent):'From brief'}</small>
+                ${approved?.choice.round===r.number?'<small class="approved">✓ Approved</small>':''}
+              </span>
+            </button>`).join('')}
+        </div>
+      </section>`
+  }
   function review(keepPosition = false) {
     const scroll = window.scrollY
+    const historyLeft = $('.rounds')?.scrollLeft || 0
+    const historyTop = $('.rounds')?.scrollTop || 0
     tab('renders','previews')
     const {parent, guidance, choices, choice} = current
     const isApproved = approved?.choice===choice
     main.innerHTML = `
       <div class="workspace">
+        ${historyPanel()}
         <section class="stack">
-          <div class="row">
+          <div>
             <h2>${types[current.input.kind].name}</h2>
-            <select class="end" aria-label="Round history" id="round">
-              ${rounds.map(r=>'<option value="'+r.number+'">Round '+r.number+'</option>').join('')}
-            </select>
+            ${guidance?'<p class="guidance">“'+text(guidance)+'”</p>':''}
           </div>
           <div class="grid">
             ${choices.map((c,i)=>`
@@ -629,10 +670,10 @@
         </section>
         <aside class="stack">
           <div class="row"><h2>${choice.title}</h2><button class="end" id="zoom">Full size ↗</button></div>
-          ${parent?'<div><button id="parent">From '+label(parent)+'</button></div>':''}
           <details><summary>Round details</summary>${sources(current.input)}
             ${current.input.specifics?'<p>Design notes</p><p class="note">'+text(current.input.specifics)+'</p>':''}
             ${guidance?'<p>Round feedback</p><p class="note">'+text(guidance)+'</p>':''}
+            ${parent?'<p><button id="parent">From '+label(parent)+'</button></p>':''}
           </details>
           <hr>
           <label>Feedback<textarea id="feedback" rows="4" maxlength="1500"></textarea></label>
@@ -642,8 +683,15 @@
           ${approved&&!isApproved?'<button class="quiet" id="active">View current approval</button>':''}
         </aside>
       </div>`
-    $('#round').value = current.number
-    $('#round').onchange = e => { current = rounds[Number(e.target.value)-1]; review() }
+    if($('.rounds')) {
+      $('.rounds').scrollTo(historyLeft,historyTop)
+      $('.rounds [aria-current]').scrollIntoView({block:'nearest', inline:'nearest'})
+      for(const button of main.querySelectorAll('[data-round]')) button.onclick = () => {
+        current = rounds[Number(button.dataset.round)-1]
+        review()
+        $('.rounds [aria-current]').focus({preventScroll:true})
+      }
+    }
     for(const b of main.querySelectorAll('[data-option]')) b.onclick = () => {
       current.choice = choices[Number(b.dataset.option)]
       review(true)
