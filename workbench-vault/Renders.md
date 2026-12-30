@@ -86,6 +86,8 @@ For a request outside software, such as a festival poster, ask about viewing dis
 
 ## What approval gives the coordinator
 
+![[renders-approval.png]]
+
 Show the exact handoff before confirmation. Allow one current approval per item. A new approval names the version it will replace. Withdrawal removes it from future context. Neither action rewrites a conversation already in progress.
 
 > **Example approval · Round 3 · Expanded row**

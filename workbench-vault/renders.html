@@ -125,8 +125,8 @@
   details p { padding-top:8px; font-size:13px }
   .note { color:var(--text); font-size:14px }
   .context { max-width:790px; margin:24px auto }
-  .context.approval { margin-block:0; gap:12px }
-  .approval .proof img { max-height:clamp(220px,calc(100vh - 560px),320px) }
+  .context.approval { margin-block:0; gap:14px; max-width:clamp(480px,calc((100vh - 450px) * 1.65),790px) }
+  .approval .proof img { max-height:none }
   .proof { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:14px }
   .proof button { display:grid; padding:0; border:none; text-align:left; color:var(--muted) }
   .proof button:hover { color:var(--text) }
@@ -721,12 +721,13 @@
     const choice = current.choice
     main.innerHTML = `
       <section class="context approval stack">
-        <div><div class="label">Review coordinator context</div><h1>${label(choice)}</h1></div>
-        <p class="note">${text(original)}</p>
+        <h1>${label(choice)}</h1>
         <div class="proof"></div>
         <label>Implementation notes<textarea id="notes" rows="3" maxlength="2000"></textarea></label>
-        <p>${approved?'This replaces '+label(approved.choice)+' for future reads. ':''}Only the original request, selected render and these notes go to the coordinator.</p>
-        <button class="end primary" id="confirm">${approved?'Replace approval':'Approve render'} ✓</button>
+        <div class="row">
+          ${approved?'<p>Replaces '+label(approved.choice)+'</p>':''}
+          <button class="end primary" id="confirm">${approved?'Replace approval':'Approve render'} ✓</button>
+        </div>
       </section>`
     proof(choice)
     $('#notes').value = choice.notes ?? types[choice.kind].name+' · '+choice.direction+
